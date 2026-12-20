@@ -240,7 +240,7 @@ jobs:
 
       - uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.11.4
+          version: v2.16.0
           install-mode: goinstall
           # Exclude frontend/node_modules (third-party Go files shipped by npm
           # packages) from linting.
