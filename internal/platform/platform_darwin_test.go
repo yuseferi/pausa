@@ -5,7 +5,7 @@ package platform
 import (
 	"testing"
 
-	"pausa/internal/macos"
+	"ruhzeit/internal/macos"
 )
 
 // The darwin adapter casts between platform.* and macos.* enum values, so the

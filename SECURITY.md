@@ -3,22 +3,22 @@
 ## Reporting a vulnerability
 
 Please report security issues **privately** via GitHub's
-[private vulnerability reporting](https://github.com/yuseferi/pausa/security/advisories/new)
+[private vulnerability reporting](https://github.com/yuseferi/ruhzeit/security/advisories/new)
 rather than opening a public issue.
 
 Include:
 
 - what the issue is and its impact,
 - steps to reproduce,
-- the Pausa version and macOS version,
-- any relevant logs (`~/Library/Logs/Pausa/pausa.log`).
+- the Ruhzeit version and macOS version,
+- any relevant logs (`~/Library/Logs/Ruhzeit/ruhzeit.log`).
 
 You can expect an acknowledgement within a few days. Please give a reasonable
 window to ship a fix before public disclosure.
 
 ## Scope
 
-Pausa runs entirely on your Mac: no account, no telemetry, and no automatic
+Ruhzeit runs entirely on your Mac: no account, no telemetry, and no automatic
 network requests (the update check runs only when you click it). Anything that
 breaks those guarantees is in scope — for example:
 

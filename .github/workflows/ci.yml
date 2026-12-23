@@ -181,7 +181,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pausa-${{ matrix.name }}-${{ github.sha }}
+          name: ruhzeit-${{ matrix.name }}-${{ github.sha }}
           path: build/bin/*
           if-no-files-found: error
           retention-days: 14

@@ -1,4 +1,4 @@
-module pausa
+module ruhzeit
 
 go 1.25.0
 

@@ -1,6 +1,6 @@
 // Package stats persists break activity as an append-only ndjson log and
 // exposes daily aggregates for the dashboard. Everything stays local under
-// the user's Pausa data directory — there is no telemetry or network use.
+// the user's Ruhzeit data directory — there is no telemetry or network use.
 package stats
 
 import (
@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"pausa/internal/clock"
-	"pausa/internal/config"
+	"ruhzeit/internal/clock"
+	"ruhzeit/internal/config"
 )
 
 // Kind identifies what happened to a scheduled break.

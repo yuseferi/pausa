@@ -27,5 +27,5 @@ body:
     attributes:
       label: Scope
       options:
-        - label: This is macOS-only (Pausa's current target)
+        - label: This is macOS-only (Ruhzeit's current target)
         - label: This would require a non-macOS platform

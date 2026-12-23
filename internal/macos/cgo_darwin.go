@@ -1,6 +1,6 @@
 //go:build darwin
 
-// Package macos is the Pausa macOS native bridge. All AppKit/UN/IOKit work
+// Package macos is the Ruhzeit macOS native bridge. All AppKit/UN/IOKit work
 // happens through cgo into bridge.m. Public Go functions here are safe to
 // call from any goroutine; the Objective-C side dispatches onto the main
 // queue.

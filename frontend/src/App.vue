@@ -30,7 +30,7 @@ const view = computed(() => {
         <div class="titlebar-drag" />
         <div class="loading__inner">
           <div class="spinner" />
-          <div class="loading__text">Pausa</div>
+          <div class="loading__text">Ruhzeit</div>
         </div>
       </div>
     </Transition>

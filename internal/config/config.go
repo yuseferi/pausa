@@ -12,7 +12,7 @@ import (
 // add the corresponding step to Config.migrate.
 const CurrentSchemaVersion = 1
 
-// Config is the user-facing settings for Pausa. All durations are stored as
+// Config is the user-facing settings for Ruhzeit. All durations are stored as
 // time.Duration in memory; on-disk JSON uses string forms (e.g. "10m", "20s")
 // via custom marshalling so the file is human-editable.
 type Config struct {

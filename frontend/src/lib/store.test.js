@@ -173,7 +173,7 @@ describe('store', () => {
     })
     expect(isAnyPaused.value).toBe(false)
     expect(pauseReason.value).toBe('')
-    expect(pauseReasonText.value).toBe('Pausa detected activity')
+    expect(pauseReasonText.value).toBe('Ruhzeit detected activity')
   })
 
   it('opens and closes preferences', () => {

@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="build/appicon.png" alt="Pausa app icon" width="128" height="128">
+  <img src="build/appicon.png" alt="Ruhzeit app icon" width="128" height="128">
 </p>
 
-<h1 align="center">Pausa</h1>
+<h1 align="center">Ruhzeit</h1>
 
 <p align="center">
   <strong>Break reminders that stay out of your way during meetings — and take over the whole screen when it's time to rest.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/yuseferi/pausa/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuseferi/pausa?color=0ea5e9&label=release"></a>
-  <a href="https://github.com/yuseferi/pausa/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/yuseferi/pausa?color=0ea5e9"></a>
+  <a href="https://github.com/yuseferi/ruhzeit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuseferi/ruhzeit?color=0ea5e9&label=release"></a>
+  <a href="https://github.com/yuseferi/ruhzeit/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/yuseferi/ruhzeit?color=0ea5e9"></a>
   <img alt="Platform: macOS, Windows, Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-111111?logo=apple&logoColor=white">
-  <a href="https://github.com/yuseferi/pausa/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/yuseferi/pausa/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/yuseferi/pausa/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/yuseferi/pausa?style=social"></a>
+  <a href="https://github.com/yuseferi/ruhzeit/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/yuseferi/ruhzeit/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/yuseferi/ruhzeit/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/yuseferi/ruhzeit?style=social"></a>
 </p>
 
 <p align="center">
@@ -21,9 +21,9 @@
 </p>
 
 <p align="center">
-  <a href="https://yuseferi.github.io/pausa/">Website</a> &middot;
+  <a href="https://yuseferi.github.io/ruhzeit/">Website</a> &middot;
   <a href="#install">Install</a> &middot;
-  <a href="#why-pausa">Why Pausa</a> &middot;
+  <a href="#why-ruhzeit">Why Ruhzeit</a> &middot;
   <a href="#screenshots">Screenshots</a> &middot;
   <a href="#features">Features</a> &middot;
   <a href="#busy-detection-in-detail">Busy detection</a> &middot;
@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/break-overlay.png" alt="Pausa fullscreen break overlay with the countdown, a break tip, and Postpone / Skip actions" width="820">
+  <img src="screenshots/break-overlay.png" alt="Ruhzeit fullscreen break overlay with the countdown, a break tip, and Postpone / Skip actions" width="820">
 </p>
 
 ## Install
@@ -40,33 +40,33 @@
 Homebrew is the recommended path:
 
 ```bash
-brew install --cask yuseferi/pausa/pausa
+brew install --cask yuseferi/ruhzeit/ruhzeit
 ```
 
 This automatically taps
-[`yuseferi/homebrew-pausa`](https://github.com/yuseferi/homebrew-pausa) and
+[`yuseferi/homebrew-ruhzeit`](https://github.com/yuseferi/homebrew-ruhzeit) and
 installs the latest release.
 
 Already tapped?
 
 ```bash
-brew install --cask pausa
+brew install --cask ruhzeit
 ```
 
 Prefer a direct download? Grab the latest `.zip` — Apple silicon and Intel builds are both published:
 
-**<https://github.com/yuseferi/pausa/releases/latest>**
+**<https://github.com/yuseferi/ruhzeit/releases/latest>**
 
 **On Windows or Linux?** The same releases page has
-`pausa-<version>-windows-amd64.zip` and `pausa-<version>-linux-amd64.tar.gz`,
+`ruhzeit-<version>-windows-amd64.zip` and `ruhzeit-<version>-linux-amd64.tar.gz`,
 each with a matching `.sha256`:
 
 ```bash
 # Linux
-tar -xzf pausa-1.9.0-linux-amd64.tar.gz && ./pausa
+tar -xzf ruhzeit-1.9.0-linux-amd64.tar.gz && ./ruhzeit
 ```
 
-Windows 10/11 ships the WebView2 runtime Pausa needs. The Linux build links
+Windows 10/11 ships the WebView2 runtime Ruhzeit needs. The Linux build links
 GTK 3 and WebKit2GTK 4.1, so install those first — `libgtk-3-0` and
 `libwebkit2gtk-4.1-0` on Debian/Ubuntu (`t64` variants on 24.04+), `gtk3` and
 `webkit2gtk-4.1` on Fedora/Arch. See
@@ -76,30 +76,30 @@ doesn't include.
 Or install with a single command — it picks the right build for your Mac, verifies the checksum, and clears the unsigned-build first-launch block:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yuseferi/pausa/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yuseferi/ruhzeit/main/scripts/install.sh | bash
 ```
 
-> **First launch (unsigned build):** Pausa isn't notarized yet, so macOS
+> **First launch (unsigned build):** Ruhzeit isn't notarized yet, so macOS
 > quarantines a freshly downloaded copy. The Homebrew cask and the one-line
 > installer above clear that attribute for you. If you installed the `.zip` by
 > hand instead, clear it once:
 >
 > ```bash
-> xattr -dr com.apple.quarantine /Applications/pausa.app
+> xattr -dr com.apple.quarantine /Applications/ruhzeit.app
 > ```
 >
 > Or right-click the app in Finder → **Open**. Notarized builds need a paid
 > Apple Developer account — see [`NOTARIZATION.md`](NOTARIZATION.md).
 
-That's it. Pausa lives in your menu bar and quietly keeps you on a healthy break rhythm.
+That's it. Ruhzeit lives in your menu bar and quietly keeps you on a healthy break rhythm.
 
 ---
 
-## Why Pausa
+## Why Ruhzeit
 
-Most break reminders fire at the wrong moment and are easy to ignore. Pausa is built around two ideas:
+Most break reminders fire at the wrong moment and are easy to ignore. Ruhzeit is built around two ideas:
 
-1. **Don't interrupt real work.** When you're in a call, playing media, or on a muted video tab, Pausa pauses the countdown automatically and resumes when you're free. Meeting time never counts toward your next break.
+1. **Don't interrupt real work.** When you're in a call, playing media, or on a muted video tab, Ruhzeit pauses the countdown automatically and resumes when you're free. Meeting time never counts toward your next break.
 2. **Make breaks impossible to miss — and easy to take.** A native fullscreen panel covers fullscreen Spaces and every monitor, then returns focus to exactly where you were.
 
 On top of that:
@@ -116,7 +116,7 @@ On top of that:
 ### Dashboard
 
 <p align="center">
-  <img src="screenshots/dashboard.png" alt="Pausa dashboard showing the next break countdown and stats" width="760">
+  <img src="screenshots/dashboard.png" alt="Ruhzeit dashboard showing the next break countdown and stats" width="760">
 </p>
 
 ### Preferences
@@ -125,12 +125,12 @@ Preferences are grouped into four sections — **Breaks**, **Detection**, **Expe
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/preferences-breaks.png" alt="Pausa preferences — Breaks: short/long break intervals, durations, and postpone times"></td>
-    <td width="50%"><img src="screenshots/preferences-detection.png" alt="Pausa preferences — Detection: pause when idle, count natural breaks, pause during meetings and videos"></td>
+    <td width="50%"><img src="screenshots/preferences-breaks.png" alt="Ruhzeit preferences — Breaks: short/long break intervals, durations, and postpone times"></td>
+    <td width="50%"><img src="screenshots/preferences-detection.png" alt="Ruhzeit preferences — Detection: pause when idle, count natural breaks, pause during meetings and videos"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/preferences-experience.png" alt="Pausa preferences — Experience: notifications, theme, accent color, and fullscreen breaks"></td>
-    <td width="50%"><img src="screenshots/preferences-general.png" alt="Pausa preferences — General: start at login, show in Dock, menu-bar countdown, and app updates"></td>
+    <td width="50%"><img src="screenshots/preferences-experience.png" alt="Ruhzeit preferences — Experience: notifications, theme, accent color, and fullscreen breaks"></td>
+    <td width="50%"><img src="screenshots/preferences-general.png" alt="Ruhzeit preferences — General: start at login, show in Dock, menu-bar countdown, and app updates"></td>
   </tr>
 </table>
 
@@ -147,7 +147,7 @@ Preferences are grouped into four sections — **Breaks**, **Detection**, **Expe
 
 ### Smart Busy Detection
 
-Pausa automatically pauses the countdown while you're busy, so meeting time is never counted toward your next break. It detects:
+Ruhzeit automatically pauses the countdown while you're busy, so meeting time is never counted toward your next break. It detects:
 
 - Microphone activity (meetings, calls, huddles)
 - System media playback (Now Playing)
@@ -178,7 +178,7 @@ The timer resumes automatically when you're free again. See [Busy Detection in D
 
 ## How It Works
 
-Pausa is built from the ground up for macOS.
+Ruhzeit is built from the ground up for macOS.
 
 - The **scheduler** is a single-goroutine actor backed by a tested state machine
 - The **frontend** is Vue, powering the dashboard and preferences UI
@@ -191,7 +191,7 @@ For a deeper look at the architecture, see [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Busy Detection in Detail
 
-Pausa uses multiple signals to automatically pause the break timer while you're occupied:
+Ruhzeit uses multiple signals to automatically pause the break timer while you're occupied:
 
 | Signal | What It Catches |
 |---|---|
@@ -221,7 +221,7 @@ The overlay system uses native AppKit panels (not regular Wails windows), so it 
 Configuration is stored at:
 
 ```
-~/Library/Application Support/Pausa/config.json
+~/Library/Application Support/Ruhzeit/config.json
 ```
 
 All settings are editable through the Preferences UI. Key options include:
@@ -238,7 +238,7 @@ All settings are editable through the Preferences UI. Key options include:
 
 ## Privacy
 
-Pausa runs entirely on your Mac:
+Ruhzeit runs entirely on your Mac:
 
 - **No account** and no sign-in
 - **No analytics or telemetry**
@@ -251,7 +251,7 @@ Pausa runs entirely on your Mac:
 
 - **macOS** 11 or later (Apple silicon and Intel builds both published)
 - **Windows 10/11** and **Linux (amd64)** builds are published as a *lite* edition — see [Windows and Linux](#windows-and-linux) below
-- Break overlays work best with the default accessory activation policy. If you enable **Show in Dock**, Pausa uses the regular activation policy, which can reduce its ability to cover fullscreen-app Spaces.
+- Break overlays work best with the default accessory activation policy. If you enable **Show in Dock**, Ruhzeit uses the regular activation policy, which can reduce its ability to cover fullscreen-app Spaces.
 
 ### Windows and Linux
 
@@ -275,11 +275,11 @@ This is a deliberate first step: the portable core, config format and UI are sha
 
 ## FAQ
 
-**Does Pausa need Accessibility or Screen Recording permission?**
+**Does Ruhzeit need Accessibility or Screen Recording permission?**
 No. It uses public system APIs plus a short, read-only AppleScript lookup for the frontmost browser's active tab URL. It never records your screen or keystrokes.
 
 **Does it collect any data?**
-No. There is no telemetry. Pausa makes no automatic network requests; the only one is the update check you trigger — see [Privacy](#privacy).
+No. There is no telemetry. Ruhzeit makes no automatic network requests; the only one is the update check you trigger — see [Privacy](#privacy).
 
 **Will it interrupt me during a call?**
 No. Microphone use auto-pauses the schedule, and the countdown resumes when the call ends.
@@ -308,7 +308,7 @@ Yes. Break overlays are native panels that render above fullscreen Spaces, and c
 - More configurable break styles and sounds
 - Code signing and notarized distribution
 
-Have an idea or a bug to report? [Open an issue](https://github.com/yuseferi/pausa/issues) — feature requests are welcome.
+Have an idea or a bug to report? [Open an issue](https://github.com/yuseferi/ruhzeit/issues) — feature requests are welcome.
 
 ---
 
@@ -322,10 +322,10 @@ wails dev
 
 ### Debug Logging
 
-Pausa supports runtime log levels via the `PAUSA_LOG_LEVEL` environment variable:
+Ruhzeit supports runtime log levels via the `RUHZEIT_LOG_LEVEL` environment variable:
 
 ```bash
-PAUSA_LOG_LEVEL=debug wails dev
+RUHZEIT_LOG_LEVEL=debug wails dev
 ```
 
 Available levels: `debug`, `info`, `warn`, `error`
@@ -333,7 +333,7 @@ Available levels: `debug`, `info`, `warn`, `error`
 Logs are also written to:
 
 ```
-~/Library/Logs/Pausa/pausa.log
+~/Library/Logs/Ruhzeit/ruhzeit.log
 ```
 
 ### Clean Restart
@@ -341,7 +341,7 @@ Logs are also written to:
 Because `wails dev` may keep a stale Go/cgo process alive while front-end assets hot-reload, a clean restart is sometimes helpful when working on native macOS code:
 
 ```bash
-pkill -9 pausa
+pkill -9 ruhzeit
 go clean -cache
 wails dev
 ```
@@ -356,19 +356,19 @@ wails dev
 - Xcode Command Line Tools
 
 ```bash
-git clone https://github.com/yuseferi/pausa.git
-cd pausa
+git clone https://github.com/yuseferi/ruhzeit.git
+cd ruhzeit
 
 go install github.com/wailsapp/wails/v2/cmd/wails@latest
 wails build
 ```
 
-The built app will be at `build/bin/pausa.app`.
+The built app will be at `build/bin/ruhzeit.app`.
 
 **Run it:**
 
 ```bash
-open build/bin/pausa.app
+open build/bin/ruhzeit.app
 ```
 
 **Install locally to `/Applications`:**
@@ -377,12 +377,12 @@ open build/bin/pausa.app
 make install-local
 ```
 
-This runs a fresh production build and replaces `/Applications/pausa.app`. If macOS blocks the first launch, use the `xattr` command from [Install](#install).
+This runs a fresh production build and replaces `/Applications/ruhzeit.app`. If macOS blocks the first launch, use the `xattr` command from [Install](#install).
 
 ### Project Structure
 
 ```text
-pausa/
+ruhzeit/
 ├── main.go
 ├── ARCHITECTURE.md
 ├── internal/
@@ -440,7 +440,7 @@ That only proves the pure-Go core type-checks. CI also runs a real `wails build`
 
 ### Releases
 
-**Local release helper** — build both macOS zips and update `Casks/pausa.rb` with the new version and checksums:
+**Local release helper** — build both macOS zips and update `Casks/ruhzeit.rb` with the new version and checksums:
 
 ```bash
 scripts/release.sh 1.0.2
@@ -448,9 +448,9 @@ scripts/release.sh 1.0.2
 make release VERSION=1.0.2
 ```
 
-This produces `dist/pausa-1.0.2-arm64-macos.zip` and `dist/pausa-1.0.2-amd64-macos.zip`.
+This produces `dist/ruhzeit-1.0.2-arm64-macos.zip` and `dist/ruhzeit-1.0.2-amd64-macos.zip`.
 
-**Automatic releases** — Pausa uses **semantic-release** on `main`. Versions, tags, and GitHub releases are created from commit messages, then the asset workflow uploads zips for both architectures. Use [Conventional Commits](https://www.conventionalcommits.org/):
+**Automatic releases** — Ruhzeit uses **semantic-release** on `main`. Versions, tags, and GitHub releases are created from commit messages, then the asset workflow uploads zips for both architectures. Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 | Prefix | Release Type |
 |---|---|
@@ -474,24 +474,24 @@ secret list are documented in [`NOTARIZATION.md`](NOTARIZATION.md).
 
 ## Contributing
 
-Contributions, ideas, and bug reports are welcome. Please open an issue or pull request on [GitHub](https://github.com/yuseferi/pausa).
+Contributions, ideas, and bug reports are welcome. Please open an issue or pull request on [GitHub](https://github.com/yuseferi/ruhzeit).
 
 ---
 
 ## License
 
-[MIT](LICENSE) © Pausa Contributors
+[MIT](LICENSE) © Ruhzeit Contributors
 
 ---
 
 ## Links
 
-- **Website:** <https://yuseferi.github.io/pausa/>
-- **Repository:** <https://github.com/yuseferi/pausa>
-- **Issues:** <https://github.com/yuseferi/pausa/issues>
-- **Releases:** <https://github.com/yuseferi/pausa/releases>
+- **Website:** <https://yuseferi.github.io/ruhzeit/>
+- **Repository:** <https://github.com/yuseferi/ruhzeit>
+- **Issues:** <https://github.com/yuseferi/ruhzeit/issues>
+- **Releases:** <https://github.com/yuseferi/ruhzeit/releases>
 
 <p align="center">
   <br>
-  If Pausa helps you take better breaks, a ⭐ on GitHub helps other people find it.
+  If Ruhzeit helps you take better breaks, a ⭐ on GitHub helps other people find it.
 </p>

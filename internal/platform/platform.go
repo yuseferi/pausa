@@ -1,4 +1,4 @@
-// Package platform is the single seam between Pausa's portable core and the
+// Package platform is the single seam between Ruhzeit's portable core and the
 // host operating system.
 //
 // Everything above this package — the scheduler, breakapp, and main — is

@@ -50,7 +50,7 @@ release:
 	./scripts/release.sh $(VERSION)
 
 install-local: build
-	rm -rf /Applications/pausa.app
-	cp -R build/bin/pausa.app /Applications/pausa.app
-	@echo "Installed /Applications/pausa.app"
-	@echo "If macOS blocks first launch, run: xattr -dr com.apple.quarantine /Applications/pausa.app"
+	rm -rf /Applications/ruhzeit.app
+	cp -R build/bin/ruhzeit.app /Applications/ruhzeit.app
+	@echo "Installed /Applications/ruhzeit.app"
+	@echo "If macOS blocks first launch, run: xattr -dr com.apple.quarantine /Applications/ruhzeit.app"

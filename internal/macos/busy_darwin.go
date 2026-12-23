@@ -212,8 +212,8 @@ func (b *BusySource) sample() {
 	defer b.sampleMu.Unlock()
 
 	// Native detectors.
-	mic := C.pausa_busy_microphone_active() != 0
-	npStatus := int(C.pausa_busy_now_playing_status())
+	mic := C.ruhzeit_busy_microphone_active() != 0
+	npStatus := int(C.ruhzeit_busy_now_playing_status())
 	nowPlaying := npStatus == 1
 
 	// Browser heuristic: catches muted YouTube / Meet tabs when the browser is
@@ -280,7 +280,7 @@ func (b *BusySource) sample() {
 	}
 	reason := state.String()
 
-	// Per-poll detail (verbose; enable with PAUSA_LOG_LEVEL=debug).
+	// Per-poll detail (verbose; enable with RUHZEIT_LOG_LEVEL=debug).
 	slog.Debug("busy poll",
 		"mic", mic,
 		"nowPlaying", nowPlaying,

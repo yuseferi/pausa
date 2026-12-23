@@ -8,7 +8,7 @@
         <key>CFBundleExecutable</key>
         <string>{{.OutputFilename}}</string>
         <key>CFBundleIdentifier</key>
-        <string>com.yuseferi.pausa</string>
+        <string>com.yuseferi.ruhzeit</string>
         <key>CFBundleVersion</key>
         <string>{{.Info.ProductVersion}}</string>
         <key>CFBundleGetInfoString</key>
@@ -24,7 +24,7 @@
         <key>NSHumanReadableCopyright</key>
         <string>{{.Info.Copyright}}</string>
         <key>NSAppleEventsUsageDescription</key>
-        <string>Pausa checks the active tab URL of your browser to pause breaks while you are in a meeting or watching a video.</string>
+        <string>Ruhzeit checks the active tab URL of your browser to pause breaks while you are in a meeting or watching a video.</string>
         {{if .Info.FileAssociations}}
         <key>CFBundleDocumentTypes</key>
         <array>
@@ -50,7 +50,7 @@
           {{range .Info.Protocols}}
             <dict>
                 <key>CFBundleURLName</key>
-                <string>com.yuseferi.pausa.{{.Scheme}}</string>
+                <string>com.yuseferi.ruhzeit.{{.Scheme}}</string>
                 <key>CFBundleURLSchemes</key>
                 <array>
                     <string>{{.Scheme}}</string>

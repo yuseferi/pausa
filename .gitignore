@@ -64,7 +64,7 @@ yarn-error.log*
 *.tar.gz
 
 # Local generated artifacts we don't commit
-/pausa
+/ruhzeit
 /dist/
 /build/darwin/Info.dev.plist
 /build/icons/appicon.icns

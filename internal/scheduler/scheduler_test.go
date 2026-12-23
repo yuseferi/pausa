@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"pausa/internal/clock"
-	"pausa/internal/config"
+	"ruhzeit/internal/clock"
+	"ruhzeit/internal/config"
 )
 
 // testHarness wires up a scheduler with a fake clock and a drainable event

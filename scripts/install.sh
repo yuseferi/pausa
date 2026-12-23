@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
 #
-# One-line installer for Pausa (unsigned macOS build).
+# One-line installer for Ruhzeit (unsigned macOS build).
 #
-#   curl -fsSL https://raw.githubusercontent.com/yuseferi/pausa/main/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/yuseferi/ruhzeit/main/scripts/install.sh | bash
 #
 # Environment options:
-#   PAUSA_VERSION   install a specific version (e.g. 1.4.1). Default: latest release.
-#   PAUSA_DEST      install directory. Default: /Applications (falls back to ~/Applications).
-#   PAUSA_NO_OPEN   set to 1 to skip launching the app after install.
+#   RUHZEIT_VERSION   install a specific version (e.g. 1.4.1). Default: latest release.
+#   RUHZEIT_DEST      install directory. Default: /Applications (falls back to ~/Applications).
+#   RUHZEIT_NO_OPEN   set to 1 to skip launching the app after install.
 #
-# Pausa is distributed unsigned (there is no paid Apple Developer account), so a
+# Ruhzeit is distributed unsigned (there is no paid Apple Developer account), so a
 # downloaded bundle carries the com.apple.quarantine attribute and macOS refuses
 # the first launch. This script strips that attribute after installing so the
 # app opens without the manual `xattr -dr` step.
 
 set -euo pipefail
 
-REPO="yuseferi/pausa"
-APP_NAME="pausa"
+REPO="yuseferi/ruhzeit"
+APP_NAME="ruhzeit"
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-[[ "$(uname -s)" == "Darwin" ]] || die "Pausa is macOS-only (detected $(uname -s))."
+[[ "$(uname -s)" == "Darwin" ]] || die "Ruhzeit is macOS-only (detected $(uname -s))."
 
 case "$(uname -m)" in
   arm64)  SUFFIX="arm64-macos" ;;
@@ -35,23 +35,23 @@ for tool in curl shasum ditto unzip xattr; do
 done
 
 # --- Resolve version --------------------------------------------------------
-VERSION="${PAUSA_VERSION:-}"
+VERSION="${RUHZEIT_VERSION:-}"
 if [[ -z "$VERSION" ]]; then
-  log "Finding the latest Pausa release…"
+  log "Finding the latest Ruhzeit release…"
   VERSION="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
     | grep -m1 '"tag_name"' \
     | sed -E 's/.*"tag_name": *"v?([^"]+)".*/\1/')" || true
 fi
-[[ -n "$VERSION" ]] || die "could not determine the latest version; set PAUSA_VERSION=x.y.z and retry"
+[[ -n "$VERSION" ]] || die "could not determine the latest version; set RUHZEIT_VERSION=x.y.z and retry"
 
-ASSET="pausa-${VERSION}-${SUFFIX}.zip"
+ASSET="ruhzeit-${VERSION}-${SUFFIX}.zip"
 BASE_URL="https://github.com/${REPO}/releases/download/v${VERSION}"
 
 # --- Resolve destination ----------------------------------------------------
-DEST="${PAUSA_DEST:-/Applications}"
+DEST="${RUHZEIT_DEST:-/Applications}"
 if ! mkdir -p "$DEST" 2>/dev/null || [[ ! -w "$DEST" ]]; then
   DEST="${HOME}/Applications"
-  log "${PAUSA_DEST:-/Applications} is not writable; installing to ${DEST}"
+  log "${RUHZEIT_DEST:-/Applications} is not writable; installing to ${DEST}"
   mkdir -p "$DEST"
 fi
 
@@ -106,9 +106,9 @@ log "Installing to ${DEST}/${APP_NAME}.app"
 rm -rf "$DEST/${APP_NAME}.app"
 mv "$new_app" "$DEST/${APP_NAME}.app"
 
-log "Installed Pausa ${VERSION}"
+log "Installed Ruhzeit ${VERSION}"
 
-if [[ "${PAUSA_NO_OPEN:-0}" != "1" ]]; then
-  log "Launching Pausa…"
+if [[ "${RUHZEIT_NO_OPEN:-0}" != "1" ]]; then
+  log "Launching Ruhzeit…"
   open "$DEST/${APP_NAME}.app" || true
 fi

@@ -55,7 +55,7 @@ func SetupStatusBar(title string) *StatusBar {
 
 	cTitle := C.CString(title)
 	defer C.free(unsafe.Pointer(cTitle))
-	C.pausa_statusbar_init(cTitle)
+	C.ruhzeit_statusbar_init(cTitle)
 	return sb
 }
 
@@ -63,13 +63,13 @@ func SetupStatusBar(title string) *StatusBar {
 func (s *StatusBar) SetTitle(title string) {
 	cTitle := C.CString(title)
 	defer C.free(unsafe.Pointer(cTitle))
-	C.pausa_statusbar_set_title(cTitle)
+	C.ruhzeit_statusbar_set_title(cTitle)
 }
 
 // SetBuiltinIcon swaps the menu-bar icon to one of the native vector
 // template glyphs (auto-tinted by macOS for light/dark mode).
 func (s *StatusBar) SetBuiltinIcon(state StatusIconState) {
-	C.pausa_statusbar_set_builtin_icon(C.int(state))
+	C.ruhzeit_statusbar_set_builtin_icon(C.int(state))
 }
 
 // SetImage replaces the menu-bar icon with the given PNG bytes. The image
@@ -77,10 +77,10 @@ func (s *StatusBar) SetBuiltinIcon(state StatusIconState) {
 // Pass an empty slice to clear the image.
 func (s *StatusBar) SetImage(pngData []byte) {
 	if len(pngData) == 0 {
-		C.pausa_statusbar_set_image_data(nil, 0)
+		C.ruhzeit_statusbar_set_image_data(nil, 0)
 		return
 	}
-	C.pausa_statusbar_set_image_data(unsafe.Pointer(&pngData[0]), C.int(len(pngData)))
+	C.ruhzeit_statusbar_set_image_data(unsafe.Pointer(&pngData[0]), C.int(len(pngData)))
 }
 
 // AddItem appends a clickable menu item. Use AddDisabled for informational
@@ -94,24 +94,24 @@ func (s *StatusBar) AddItem(tag MenuTag, title string, onClick func()) {
 
 	cTitle := C.CString(title)
 	defer C.free(unsafe.Pointer(cTitle))
-	C.pausa_statusbar_add_item(cTitle, C.int(tag), 1)
+	C.ruhzeit_statusbar_add_item(cTitle, C.int(tag), 1)
 }
 
 // AddDisabled appends a disabled menu item (no click handler).
 func (s *StatusBar) AddDisabled(tag MenuTag, title string) {
 	cTitle := C.CString(title)
 	defer C.free(unsafe.Pointer(cTitle))
-	C.pausa_statusbar_add_item(cTitle, C.int(tag), 0)
+	C.ruhzeit_statusbar_add_item(cTitle, C.int(tag), 0)
 }
 
 // AddSeparator appends a divider.
-func (s *StatusBar) AddSeparator() { C.pausa_statusbar_add_separator() }
+func (s *StatusBar) AddSeparator() { C.ruhzeit_statusbar_add_separator() }
 
 // UpdateItem changes the title of an existing item.
 func (s *StatusBar) UpdateItem(tag MenuTag, title string) {
 	cTitle := C.CString(title)
 	defer C.free(unsafe.Pointer(cTitle))
-	C.pausa_statusbar_update_item(C.int(tag), cTitle)
+	C.ruhzeit_statusbar_update_item(C.int(tag), cTitle)
 }
 
 // SetItemHidden toggles visibility on an existing item.
@@ -120,7 +120,7 @@ func (s *StatusBar) SetItemHidden(tag MenuTag, hidden bool) {
 	if hidden {
 		v = 1
 	}
-	C.pausa_statusbar_set_item_hidden(C.int(tag), v)
+	C.ruhzeit_statusbar_set_item_hidden(C.int(tag), v)
 }
 
 // Teardown removes the menu-bar item entirely.
@@ -129,11 +129,11 @@ func (s *StatusBar) Teardown() {
 	statusBar = nil
 	statusBarSet = false
 	statusBarMu.Unlock()
-	C.pausa_statusbar_remove()
+	C.ruhzeit_statusbar_remove()
 }
 
-//export pausaStatusBarClicked
-func pausaStatusBarClicked(tag C.int) {
+//export ruhzeitStatusBarClicked
+func ruhzeitStatusBarClicked(tag C.int) {
 	statusBarMu.RLock()
 	sb := statusBar
 	statusBarMu.RUnlock()

@@ -1,6 +1,6 @@
-# Pausa landing page
+# Ruhzeit landing page
 
-A dependency-free static landing page for Pausa. Plain HTML + CSS (+ a few lines of vanilla JS for the copy buttons) — no build step.
+A dependency-free static landing page for Ruhzeit. Plain HTML + CSS (+ a few lines of vanilla JS for the copy buttons) — no build step.
 
 ```
 site/
@@ -43,7 +43,7 @@ One-time setup: **Settings → Pages → Build and deployment → Source =
 The site will be available at:
 
 ```
-https://<owner>.github.io/pausa/
+https://<owner>.github.io/ruhzeit/
 ```
 
 To use a custom domain, add a `CNAME` file to this directory containing the

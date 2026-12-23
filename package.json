@@ -1,8 +1,8 @@
 {
-  "name": "pausa-release-tools",
+  "name": "ruhzeit-release-tools",
   "private": true,
   "version": "1.0.0",
-  "description": "Release tooling for Pausa",
+  "description": "Release tooling for Ruhzeit",
   "scripts": {
     "release": "semantic-release"
   },

@@ -118,24 +118,24 @@ jobs:
         run: |
           export PATH="$(go env GOPATH)/bin:$PATH"
           wails build -platform "${{ matrix.platform }}" \
-            -ldflags "-X pausa/internal/version.Version=${{ steps.version.outputs.version }}"
+            -ldflags "-X ruhzeit/internal/version.Version=${{ steps.version.outputs.version }}"
 
       - name: Sign, notarize & package
         if: steps.signing.outputs.enabled == 'true'
         run: |
-          ASSET="dist/pausa-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip"
+          ASSET="dist/ruhzeit-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip"
           if [ -n "$NOTARY_KEY_P8_BASE64" ]; then
             printf '%s' "$NOTARY_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
             export NOTARY_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           fi
-          scripts/sign-notarize.sh build/bin/pausa.app "$ASSET" "$APPLE_SIGNING_IDENTITY"
+          scripts/sign-notarize.sh build/bin/ruhzeit.app "$ASSET" "$APPLE_SIGNING_IDENTITY"
 
       - name: Package app bundle (unsigned)
         if: steps.signing.outputs.enabled != 'true'
         run: |
           mkdir -p dist
-          ASSET="dist/pausa-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip"
-          ditto -c -k --keepParent build/bin/pausa.app "$ASSET"
+          ASSET="dist/ruhzeit-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip"
+          ditto -c -k --keepParent build/bin/ruhzeit.app "$ASSET"
           shasum -a 256 "$ASSET" | awk '{print $1}' > "$ASSET.sha256"
 
       - name: Clean up signing keychain
@@ -232,7 +232,7 @@ jobs:
       - name: Build
         run: |
           wails build -tags "${{ matrix.tags }}" \
-            -ldflags "-X pausa/internal/version.Version=${{ steps.version.outputs.version }}"
+            -ldflags "-X ruhzeit/internal/version.Version=${{ steps.version.outputs.version }}"
 
       # A .tar.gz keeps the executable bit on Linux; Windows gets a .zip.
       # Both ship a .sha256 next to them, matching the macOS assets.
@@ -241,8 +241,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          ASSET="dist/pausa-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.tar.gz"
-          tar -czf "$ASSET" -C build/bin pausa
+          ASSET="dist/ruhzeit-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.tar.gz"
+          tar -czf "$ASSET" -C build/bin ruhzeit
           sha256sum "$ASSET" | awk '{print $1}' > "$ASSET.sha256"
 
       - name: Package (Windows)
@@ -250,8 +250,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $asset = "dist/pausa-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip"
-          Compress-Archive -Path build/bin/pausa.exe -DestinationPath $asset
+          $asset = "dist/ruhzeit-${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip"
+          Compress-Archive -Path build/bin/ruhzeit.exe -DestinationPath $asset
           (Get-FileHash -Algorithm SHA256 $asset).Hash.ToLower() |
             Out-File -NoNewline "$asset.sha256"
 
@@ -296,7 +296,7 @@ jobs:
         id: guard
         run: |
           set -euo pipefail
-          CURRENT=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/pausa.rb)
+          CURRENT=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/ruhzeit.rb)
           TARGET="${{ steps.version.outputs.version }}"
           if [ -z "$CURRENT" ]; then
             echo "::warning::Could not read the current cask version; continuing."
@@ -315,8 +315,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.version.outputs.tag }}"
-          ARM_SHA=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "pausa-'"${{ steps.version.outputs.version }}"'-arm64-macos.zip") | .digest' | sed 's/^sha256://')
-          AMD_SHA=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "pausa-'"${{ steps.version.outputs.version }}"'-amd64-macos.zip") | .digest' | sed 's/^sha256://')
+          ARM_SHA=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "ruhzeit-'"${{ steps.version.outputs.version }}"'-arm64-macos.zip") | .digest' | sed 's/^sha256://')
+          AMD_SHA=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "ruhzeit-'"${{ steps.version.outputs.version }}"'-amd64-macos.zip") | .digest' | sed 's/^sha256://')
 
           if [ -z "$ARM_SHA" ] || [ -z "$AMD_SHA" ]; then
             echo "Missing release assets or digests for $TAG" >&2
@@ -340,43 +340,43 @@ jobs:
           arm_sha = os.environ["ARM_SHA"]
           amd_sha = os.environ["AMD_SHA"]
 
-          content = f'''cask "pausa" do
+          content = f'''cask "ruhzeit" do
             version "{version}"
 
             on_arm do
               sha256 "{arm_sha}"
-              url "https://github.com/yuseferi/pausa/releases/download/v#{{version}}/pausa-#{{version}}-arm64-macos.zip"
+              url "https://github.com/yuseferi/ruhzeit/releases/download/v#{{version}}/ruhzeit-#{{version}}-arm64-macos.zip"
             end
 
             on_intel do
               sha256 "{amd_sha}"
-              url "https://github.com/yuseferi/pausa/releases/download/v#{{version}}/pausa-#{{version}}-amd64-macos.zip"
+              url "https://github.com/yuseferi/ruhzeit/releases/download/v#{{version}}/ruhzeit-#{{version}}-amd64-macos.zip"
             end
 
-            name "Pausa"
+            name "Ruhzeit"
             desc "Native-feeling macOS break reminder with fullscreen-space overlays"
-            homepage "https://yuseferi.github.io/pausa/"
+            homepage "https://yuseferi.github.io/ruhzeit/"
 
-            app "pausa.app"
+            app "ruhzeit.app"
 
-            # Pausa is distributed unsigned (no paid Apple Developer
+            # Ruhzeit is distributed unsigned (no paid Apple Developer
             # account), so a downloaded bundle carries the
             # com.apple.quarantine attribute and macOS refuses the first
             # launch. Strip it so plain `brew install` works.
             postflight_steps do
               run "/usr/bin/xattr",
-                  args:         ["-dr", "com.apple.quarantine", "{{{{appdir}}}}/pausa.app"],
+                  args:         ["-dr", "com.apple.quarantine", "{{{{appdir}}}}/ruhzeit.app"],
                   must_succeed: true
             end
 
             zap trash: [
-              "~/Library/Application Support/Pausa",
-              "~/Library/Logs/Pausa",
+              "~/Library/Application Support/Ruhzeit",
+              "~/Library/Logs/Ruhzeit",
             ]
           end
           '''
 
-          Path("Casks/pausa.rb").write_text(content)
+          Path("Casks/ruhzeit.rb").write_text(content)
           PY
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -386,36 +386,36 @@ jobs:
       - name: Commit updated cask
         if: steps.guard.outputs.skip != 'true'
         run: |
-          git diff --quiet -- Casks/pausa.rb && exit 0
+          git diff --quiet -- Casks/ruhzeit.rb && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/pausa.rb
-          git commit -m "chore(cask): update Pausa cask for ${{ steps.version.outputs.version }} [skip ci]"
+          git add Casks/ruhzeit.rb
+          git commit -m "chore(cask): update Ruhzeit cask for ${{ steps.version.outputs.version }} [skip ci]"
           git push origin HEAD:main
 
-      # The canonical cask lives here; the public tap (yuseferi/homebrew-pausa)
-      # is a mirror so `brew install --cask yuseferi/pausa/pausa` resolves.
+      # The canonical cask lives here; the public tap (yuseferi/homebrew-ruhzeit)
+      # is a mirror so `brew install --cask yuseferi/ruhzeit/ruhzeit` resolves.
       - name: Mirror cask to the Homebrew tap repository
         if: steps.guard.outputs.skip != 'true'
         env:
           TAP_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
         run: |
           if [ -z "$TAP_TOKEN" ]; then
-            echo "::warning::TAP_GITHUB_TOKEN is not set; skipping the homebrew-pausa mirror."
+            echo "::warning::TAP_GITHUB_TOKEN is not set; skipping the homebrew-ruhzeit mirror."
             exit 0
           fi
           TAP_DIR="$(mktemp -d)"
           git clone --depth 1 \
-            "https://x-access-token:${TAP_TOKEN}@github.com/yuseferi/homebrew-pausa.git" \
+            "https://x-access-token:${TAP_TOKEN}@github.com/yuseferi/homebrew-ruhzeit.git" \
             "$TAP_DIR"
-          cp Casks/pausa.rb "$TAP_DIR/Casks/pausa.rb"
+          cp Casks/ruhzeit.rb "$TAP_DIR/Casks/ruhzeit.rb"
           cd "$TAP_DIR"
-          if git diff --quiet -- Casks/pausa.rb; then
+          if git diff --quiet -- Casks/ruhzeit.rb; then
             echo "Tap already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/pausa.rb
-          git commit -m "pausa ${{ steps.version.outputs.version }}"
+          git add Casks/ruhzeit.rb
+          git commit -m "ruhzeit ${{ steps.version.outputs.version }}"
           git push

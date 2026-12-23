@@ -5,7 +5,7 @@ package platform
 import (
 	"context"
 
-	"pausa/internal/macos"
+	"ruhzeit/internal/macos"
 )
 
 // darwinStatusBar adapts *macos.StatusBar to the platform.StatusBar interface.
@@ -121,16 +121,16 @@ func SetNotificationHandler(h func(NotifAction)) {
 // FrontmostApp returns the bundle id of the frontmost app ("" if unknown).
 func FrontmostApp() string { return macos.FrontmostApp() }
 
-// HideSelfAndActivate deactivates Pausa and reactivates the given app.
+// HideSelfAndActivate deactivates Ruhzeit and reactivates the given app.
 func HideSelfAndActivate(bundleID string) { macos.HideSelfAndActivate(bundleID) }
 
 // ScreenCount returns the number of attached displays.
 func ScreenCount() int { return macos.ScreenCount() }
 
-// SetAccessoryActivationPolicy hides Pausa from the Dock (menu-bar only).
+// SetAccessoryActivationPolicy hides Ruhzeit from the Dock (menu-bar only).
 func SetAccessoryActivationPolicy() { macos.SetAccessoryActivationPolicy() }
 
-// SetRegularActivationPolicy shows Pausa in the Dock.
+// SetRegularActivationPolicy shows Ruhzeit in the Dock.
 func SetRegularActivationPolicy() { macos.SetRegularActivationPolicy() }
 
 // SetLoginItemEnabled toggles launch-at-login; returns false on failure.

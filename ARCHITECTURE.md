@@ -1,6 +1,6 @@
-# Pausa — Architecture
+# Ruhzeit — Architecture
 
-This document describes the rebuilt Pausa codebase. Keep it in sync with
+This document describes the rebuilt Ruhzeit codebase. Keep it in sync with
 the code; if you find a discrepancy, the code wins.
 
 ## Goals
@@ -21,10 +21,10 @@ the code; if you find a discrepancy, the code wins.
 ## Layout
 
 ```
-pausa/
+ruhzeit/
 ├── main.go                          # ~140 LOC entrypoint
 ├── internal/
-│   ├── log/      logger.go          # slog → ~/Library/Logs/Pausa/pausa.log
+│   ├── log/      logger.go          # slog → ~/Library/Logs/Ruhzeit/ruhzeit.log
 │   ├── clock/    clock.go           # Clock interface + System + FakeClock
 │   ├── config/   config.go          # typed nested config
 │   │             duration.go        # Duration JSON marshalling
@@ -165,9 +165,9 @@ a paused state.
 
 ### Native macOS bridge (almost no AppleScript)
 - **Status bar**: `NSStatusItem` with menu items whose target is a Go
-  callback exported via `//export pausaStatusBarClicked`. No polling.
+  callback exported via `//export ruhzeitStatusBarClicked`. No polling.
 - **Notifications**: `UNUserNotificationCenter` with action buttons (Skip /
-  Postpone). User taps go through `//export pausaNotificationAction`
+  Postpone). User taps go through `//export ruhzeitNotificationAction`
   straight into the scheduler.
 - **Frontmost app / activation**: `NSWorkspace`. Returns bundle IDs (more
   reliable than localized names) and uses
@@ -279,7 +279,7 @@ Common changes:
   this; possible workarounds use private symbols or scriptableness.
 - **Statistics persistence** — currently in-memory only. Would add a
   `internal/stats` package that writes ndjson to
-  `~/Library/Application Support/Pausa/stats.log`.
+  `~/Library/Application Support/Ruhzeit/stats.log`.
 - **Custom exercises UI** — the `tips.Catalog` already supports `Add` /
   `Remove`; just need a frontend section.
 - **Windows/Linux tray and busy detection** — the lite build ships without

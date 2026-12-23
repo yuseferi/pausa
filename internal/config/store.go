@@ -195,5 +195,5 @@ func DefaultPath() (string, error) {
 		}
 		dir = filepath.Join(home, ".config")
 	}
-	return filepath.Join(dir, "Pausa", "config.json"), nil
+	return filepath.Join(dir, "Ruhzeit", "config.json"), nil
 }

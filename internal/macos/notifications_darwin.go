@@ -30,13 +30,13 @@ var (
 )
 
 // SetNotificationHandler registers a callback invoked whenever the user
-// interacts with one of Pausa's notifications. Pass nil to unregister.
+// interacts with one of Ruhzeit's notifications. Pass nil to unregister.
 // The handler runs on a fresh goroutine so it can do real work safely.
 func SetNotificationHandler(h func(NotifAction)) {
 	notifMu.Lock()
 	notifHandler = h
 	notifMu.Unlock()
-	C.pausa_notify_request_auth()
+	C.ruhzeit_notify_request_auth()
 }
 
 // Notify posts a notification. If withActions is true, the notification
@@ -55,11 +55,11 @@ func Notify(title, body string, withActions, withSound bool) {
 	if withSound {
 		ws = 1
 	}
-	C.pausa_notify_post(cT, cB, wa, ws)
+	C.ruhzeit_notify_post(cT, cB, wa, ws)
 }
 
-//export pausaNotificationAction
-func pausaNotificationAction(action C.int) {
+//export ruhzeitNotificationAction
+func ruhzeitNotificationAction(action C.int) {
 	notifMu.RLock()
 	h := notifHandler
 	notifMu.RUnlock()

@@ -80,7 +80,7 @@ export const pauseReasonText = computed(() => {
     default:
       if (autoPauseReason.value === 'away') return "you've been away from the keyboard"
       if (autoPauseReason.value) return autoPauseReason.value
-      return 'Pausa detected activity'
+      return 'Ruhzeit detected activity'
   }
 })
 export const themeMode = computed(() => {
@@ -94,8 +94,8 @@ export const accent = computed(() => _state.config?.display?.accentColor || '#0e
 // ---------- Actions ----------
 
 export async function init() {
-  if (window.__pausaInited) return
-  window.__pausaInited = true
+  if (window.__ruhzeitInited) return
+  window.__ruhzeitInited = true
 
   const [config, snapshot, firstLaunch, capabilities, history] = await Promise.all([
     api.getConfig(),

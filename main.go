@@ -1,4 +1,4 @@
-// Command pausa is the macOS break-reminder application. It is a thin
+// Command ruhzeit is the macOS break-reminder application. It is a thin
 // entry-point that wires together the configuration store, scheduler,
 // macOS bridge, and Wails runtime.
 package main
@@ -6,6 +6,7 @@ package main
 import (
 	"embed"
 	"log/slog"
+	"path/filepath"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/menu"
@@ -14,14 +15,14 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
 
-	"pausa/internal/breakapp"
-	"pausa/internal/clock"
-	"pausa/internal/config"
-	plog "pausa/internal/log"
-	"pausa/internal/platform"
-	"pausa/internal/scheduler"
-	"pausa/internal/stats"
-	"pausa/internal/tips"
+	"ruhzeit/internal/breakapp"
+	"ruhzeit/internal/clock"
+	"ruhzeit/internal/config"
+	plog "ruhzeit/internal/log"
+	"ruhzeit/internal/platform"
+	"ruhzeit/internal/scheduler"
+	"ruhzeit/internal/stats"
+	"ruhzeit/internal/tips"
 )
 
 //go:embed all:frontend/dist
@@ -37,6 +38,11 @@ func main() {
 	if err != nil {
 		slog.Error("locate config", "err", err)
 		return
+	}
+	// One-time forward migration from the old Pausa data directory so
+	// existing users keep their settings and stats after the rename.
+	if err := config.MigrateLegacyData(filepath.Dir(cfgPath)); err != nil {
+		slog.Warn("migrate legacy data", "err", err)
 	}
 	cfgStore, err := config.Open(cfgPath)
 	if err != nil {
@@ -69,7 +75,7 @@ func main() {
 	appMenu := buildAppMenu(app)
 
 	err = wails.Run(&options.App{
-		Title:     "Pausa",
+		Title:     "Ruhzeit",
 		Width:     640,
 		Height:    720,
 		MinWidth:  560,
@@ -92,7 +98,7 @@ func main() {
 		// UniqueId matches the bundle identifier so the lock and the app
 		// identity stay in sync.
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "com.yuseferi.pausa",
+			UniqueId: "com.yuseferi.ruhzeit",
 			OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
 				app.FocusExisting()
 			},
@@ -107,7 +113,7 @@ func main() {
 				FullSizeContent:            true,
 			},
 			About: &mac.AboutInfo{
-				Title:   "Pausa",
+				Title:   "Ruhzeit",
 				Message: "A mindful break reminder for macOS.",
 			},
 		},
@@ -129,7 +135,7 @@ func buildAppMenu(app *breakapp.App) *menu.Menu {
 		app.OpenPreferences()
 	})
 	file.AddSeparator()
-	file.AddText("Quit Pausa", keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) {
+	file.AddText("Quit Ruhzeit", keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) {
 		app.QuitApp()
 	})
 

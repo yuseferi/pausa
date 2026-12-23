@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 
-# Local release helper for Pausa.
+# Local release helper for Ruhzeit.
 #
 # What it does:
 #   1. Builds both macOS architectures with Wails
 #   2. Packages each .app bundle into a zip
-#   3. Rewrites Casks/pausa.rb with the new version and checksums
+#   3. Rewrites Casks/ruhzeit.rb with the new version and checksums
 #   4. Prints the exact next manual steps (commit, tag, push, verify release)
 #
 # What it does NOT do automatically:
@@ -39,7 +39,7 @@ if ! command -v wails >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "==> Preparing Pausa release ${TAG}"
+echo "==> Preparing Ruhzeit release ${TAG}"
 echo
 
 echo "==> Building frontend"
@@ -55,15 +55,15 @@ build_and_zip() {
   echo
   echo "==> Building ${platform}"
   wails build -platform "${platform}" \
-    -ldflags "-X pausa/internal/version.Version=${VERSION}"
+    -ldflags "-X ruhzeit/internal/version.Version=${VERSION}"
 
-  local zip="dist/pausa-${VERSION}-${suffix}.zip"
+  local zip="dist/ruhzeit-${VERSION}-${suffix}.zip"
   if [[ "${SIGN_NOTARIZE:-0}" == "1" ]]; then
     echo "==> Signing, notarizing and packaging ${zip}"
-    scripts/sign-notarize.sh build/bin/pausa.app "$zip"
+    scripts/sign-notarize.sh build/bin/ruhzeit.app "$zip"
   else
     echo "==> Packaging ${zip} (unsigned)"
-    ditto -c -k --keepParent build/bin/pausa.app "$zip"
+    ditto -c -k --keepParent build/bin/ruhzeit.app "$zip"
   fi
 }
 
@@ -72,52 +72,52 @@ build_and_zip "darwin/amd64" "amd64-macos"
 
 echo
 echo "==> Checksums"
-ARM_SHA=$(shasum -a 256 "dist/pausa-${VERSION}-arm64-macos.zip" | awk '{print $1}')
-AMD_SHA=$(shasum -a 256 "dist/pausa-${VERSION}-amd64-macos.zip" | awk '{print $1}')
+ARM_SHA=$(shasum -a 256 "dist/ruhzeit-${VERSION}-arm64-macos.zip" | awk '{print $1}')
+AMD_SHA=$(shasum -a 256 "dist/ruhzeit-${VERSION}-amd64-macos.zip" | awk '{print $1}')
 
 echo "arm64: ${ARM_SHA}"
 echo "amd64: ${AMD_SHA}"
 
 echo
-echo "==> Updating Casks/pausa.rb"
-cat > Casks/pausa.rb <<EOF
-cask "pausa" do
+echo "==> Updating Casks/ruhzeit.rb"
+cat > Casks/ruhzeit.rb <<EOF
+cask "ruhzeit" do
   version "${VERSION}"
 
   on_arm do
     sha256 "${ARM_SHA}"
-    url "https://github.com/yuseferi/pausa/releases/download/v#{version}/pausa-#{version}-arm64-macos.zip"
+    url "https://github.com/yuseferi/ruhzeit/releases/download/v#{version}/ruhzeit-#{version}-arm64-macos.zip"
   end
 
   on_intel do
     sha256 "${AMD_SHA}"
-    url "https://github.com/yuseferi/pausa/releases/download/v#{version}/pausa-#{version}-amd64-macos.zip"
+    url "https://github.com/yuseferi/ruhzeit/releases/download/v#{version}/ruhzeit-#{version}-amd64-macos.zip"
   end
 
-  name "Pausa"
+  name "Ruhzeit"
   desc "Native-feeling macOS break reminder with fullscreen-space overlays"
-  homepage "https://yuseferi.github.io/pausa/"
+  homepage "https://yuseferi.github.io/ruhzeit/"
 
-  app "pausa.app"
+  app "ruhzeit.app"
 
-  # Pausa is distributed unsigned (no paid Apple Developer
+  # Ruhzeit is distributed unsigned (no paid Apple Developer
   # account), so a downloaded bundle carries the
   # com.apple.quarantine attribute and macOS refuses the first
   # launch. Strip it so plain \`brew install\` works.
   postflight_steps do
     run "/usr/bin/xattr",
-        args:         ["-dr", "com.apple.quarantine", "{{appdir}}/pausa.app"],
+        args:         ["-dr", "com.apple.quarantine", "{{appdir}}/ruhzeit.app"],
         must_succeed: true
   end
 
   zap trash: [
-    "~/Library/Application Support/Pausa",
-    "~/Library/Logs/Pausa",
+    "~/Library/Application Support/Ruhzeit",
+    "~/Library/Logs/Ruhzeit",
   ]
 end
 EOF
 
-echo "Updated Casks/pausa.rb to version ${VERSION}."
+echo "Updated Casks/ruhzeit.rb to version ${VERSION}."
 
 cat <<EOF
 
@@ -125,12 +125,12 @@ cat <<EOF
 
 1. Review the cask diff:
 
-   git diff -- Casks/pausa.rb
+   git diff -- Casks/ruhzeit.rb
 
 2. Upload the two zip assets to a GitHub release named ${TAG}
 
-   dist/pausa-${VERSION}-arm64-macos.zip
-   dist/pausa-${VERSION}-amd64-macos.zip
+   dist/ruhzeit-${VERSION}-arm64-macos.zip
+   dist/ruhzeit-${VERSION}-amd64-macos.zip
 
 3. Commit the version/cask changes
 

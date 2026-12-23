@@ -13,12 +13,12 @@ import (
 )
 
 // ScreenCount returns the number of attached displays.
-func ScreenCount() int { return int(C.pausa_screen_count()) }
+func ScreenCount() int { return int(C.ruhzeit_screen_count()) }
 
 // BringMainWindowForward moves the Wails main window to the current Space
 // and makes it key.
 func BringMainWindowForward() {
-	C.pausa_window_bring_to_current_space()
+	C.ruhzeit_window_bring_to_current_space()
 }
 
 // SetAccessoryActivationPolicy switches the app to "accessory" mode (no
@@ -26,14 +26,14 @@ func BringMainWindowForward() {
 // any break overlay is shown — without it, macOS won't allow our windows
 // to appear on a fullscreen-app Space. Idempotent.
 func SetAccessoryActivationPolicy() {
-	C.pausa_app_set_accessory()
+	C.ruhzeit_app_set_accessory()
 }
 
 // SetRegularActivationPolicy switches the app back to "regular" mode,
 // showing a Dock icon. Overlays may lose the ability to cover
 // fullscreen-app Spaces while in this mode. Idempotent.
 func SetRegularActivationPolicy() {
-	C.pausa_app_set_regular_policy()
+	C.ruhzeit_app_set_regular_policy()
 }
 
 // OverlayAction enumerates the user actions exposed on the overlay UI.
@@ -58,8 +58,8 @@ func SetOverlayActionHandler(h func(OverlayAction)) {
 	overlayMu.Unlock()
 }
 
-//export pausaOverlayAction
-func pausaOverlayAction(action C.int) {
+//export ruhzeitOverlayAction
+func ruhzeitOverlayAction(action C.int) {
 	overlayMu.RLock()
 	h := overlayHandler
 	overlayMu.RUnlock()
@@ -106,15 +106,15 @@ func CreateOverlays(opts OverlayOptions) {
 	if opts.CurrentScreenOnly {
 		co = 1
 	}
-	C.pausa_overlays_create(cKind, cTitle, cTimer, cTip, cAccent, sa, fs, co)
+	C.ruhzeit_overlays_create(cKind, cTitle, cTimer, cTip, cAccent, sa, fs, co)
 }
 
 // UpdateOverlayTimer changes the displayed timer on all overlay windows.
 func UpdateOverlayTimer(timer string) {
 	c := C.CString(timer)
 	defer C.free(unsafe.Pointer(c))
-	C.pausa_overlays_update_timer(c)
+	C.ruhzeit_overlays_update_timer(c)
 }
 
 // CloseOverlays dismisses any open overlay windows.
-func CloseOverlays() { C.pausa_overlays_close() }
+func CloseOverlays() { C.ruhzeit_overlays_close() }

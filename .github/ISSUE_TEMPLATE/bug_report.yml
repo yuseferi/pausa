@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for filing a bug. Pausa is macOS-only — the details below help a lot.
+        Thanks for filing a bug. Ruhzeit is macOS-only — the details below help a lot.
   - type: textarea
     id: what-happened
     attributes:
@@ -27,7 +27,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Pausa version
+      label: Ruhzeit version
       description: Shown in Preferences → General, or the release you installed.
       placeholder: "1.7.0"
     validations:
@@ -35,7 +35,7 @@ body:
   - type: dropdown
     id: install
     attributes:
-      label: How did you install Pausa?
+      label: How did you install Ruhzeit?
       options:
         - Homebrew cask
         - install.sh one-liner
@@ -54,7 +54,7 @@ body:
     id: logs
     attributes:
       label: Logs (optional)
-      description: "`~/Library/Logs/Pausa/pausa.log`. Set `PAUSA_LOG_LEVEL=debug` for verbose output."
+      description: "`~/Library/Logs/Ruhzeit/ruhzeit.log`. Set `RUHZEIT_LOG_LEVEL=debug` for verbose output."
       render: text
     validations:
       required: false

@@ -1,4 +1,4 @@
-// macOS native bridge for Pausa.
+// macOS native bridge for Ruhzeit.
 //
 // Threading model: every AppKit call is dispatched onto the main queue
 // (synchronously when called from the main thread, asynchronously
@@ -26,9 +26,9 @@
 #include <dlfcn.h>
 
 // Go-exported callbacks ------------------------------------------------------
-extern void pausaStatusBarClicked(int tag);
-extern void pausaNotificationAction(int action);
-extern void pausaOverlayAction(int action);
+extern void ruhzeitStatusBarClicked(int tag);
+extern void ruhzeitNotificationAction(int action);
+extern void ruhzeitOverlayAction(int action);
 
 // Helpers --------------------------------------------------------------------
 
@@ -41,12 +41,12 @@ static inline NSString *NSStr(const char *s) {
 static inline void onMain(dispatch_block_t block) {
     if ([NSThread isMainThread]) {
         @try { block(); } @catch (NSException *e) {
-            NSLog(@"pausa: main-thread exception: %@", e);
+            NSLog(@"ruhzeit: main-thread exception: %@", e);
         }
     } else {
         dispatch_async(dispatch_get_main_queue(), ^{
             @try { block(); } @catch (NSException *e) {
-                NSLog(@"pausa: dispatched exception: %@", e);
+                NSLog(@"ruhzeit: dispatched exception: %@", e);
             }
         });
     }
@@ -63,37 +63,37 @@ static BOOL isBundledApp(void) {
 
 // Click target object --------------------------------------------------------
 
-@interface PausaMenuTarget : NSObject
+@interface RuhzeitMenuTarget : NSObject
 - (void)menuItemSelected:(id)sender;
 @end
 
-@implementation PausaMenuTarget
+@implementation RuhzeitMenuTarget
 - (void)menuItemSelected:(id)sender {
     if (![sender isKindOfClass:[NSMenuItem class]]) return;
     NSMenuItem *item = (NSMenuItem *)sender;
-    pausaStatusBarClicked((int)item.tag);
+    ruhzeitStatusBarClicked((int)item.tag);
 }
 @end
 
 // Button target: routes overlay button clicks (Skip / Postpone) into Go.
-@interface PausaOverlayTarget : NSObject
+@interface RuhzeitOverlayTarget : NSObject
 - (void)buttonClicked:(id)sender;
 @end
 
-@implementation PausaOverlayTarget
+@implementation RuhzeitOverlayTarget
 - (void)buttonClicked:(id)sender {
     if (![sender isKindOfClass:[NSButton class]]) return;
     NSButton *b = (NSButton *)sender;
-    pausaOverlayAction((int)b.tag);
+    ruhzeitOverlayAction((int)b.tag);
 }
 @end
 
 // Notification delegate ------------------------------------------------------
 
-@interface PausaNotifDelegate : NSObject <UNUserNotificationCenterDelegate>
+@interface RuhzeitNotifDelegate : NSObject <UNUserNotificationCenterDelegate>
 @end
 
-@implementation PausaNotifDelegate
+@implementation RuhzeitNotifDelegate
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center
        willPresentNotification:(UNNotification *)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
@@ -108,10 +108,10 @@ static BOOL isBundledApp(void) {
 didReceiveNotificationResponse:(UNNotificationResponse *)response
          withCompletionHandler:(void (^)(void))completionHandler {
     NSString *actionID = response.actionIdentifier ?: @"";
-    int action = PAUSA_NOTIFY_ACTION_DEFAULT;
-    if ([actionID isEqualToString:@"SKIP"])     action = PAUSA_NOTIFY_ACTION_SKIP;
-    else if ([actionID isEqualToString:@"POSTPONE"]) action = PAUSA_NOTIFY_ACTION_POSTPONE;
-    pausaNotificationAction(action);
+    int action = RUHZEIT_NOTIFY_ACTION_DEFAULT;
+    if ([actionID isEqualToString:@"SKIP"])     action = RUHZEIT_NOTIFY_ACTION_SKIP;
+    else if ([actionID isEqualToString:@"POSTPONE"]) action = RUHZEIT_NOTIFY_ACTION_POSTPONE;
+    ruhzeitNotificationAction(action);
     completionHandler();
 }
 @end
@@ -120,26 +120,26 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
 
 static NSStatusItem               *gStatusItem    = nil;
 static NSMenu                     *gStatusMenu    = nil;
-static PausaMenuTarget            *gMenuTarget    = nil;
-static PausaOverlayTarget         *gOverlayTarget = nil;
-static PausaNotifDelegate         *gNotifDelegate = nil;
+static RuhzeitMenuTarget            *gMenuTarget    = nil;
+static RuhzeitOverlayTarget         *gOverlayTarget = nil;
+static RuhzeitNotifDelegate         *gNotifDelegate = nil;
 static NSMutableArray<NSWindow *> *gOverlays      = nil;
 static BOOL                        gNotifReady    = NO;
 
 // View tags used to find label/button subviews for updates later.
-#define PAUSA_TAG_TIMER 100
+#define RUHZEIT_TAG_TIMER 100
 
 // Status bar -----------------------------------------------------------------
 
-void pausa_statusbar_init(const char *title) {
+void ruhzeit_statusbar_init(const char *title) {
     NSString *t = NSStr(title);
     onMain(^{
         if (gStatusItem != nil) return;
         if (NSApp == nil) {
-            NSLog(@"pausa: NSApp not ready, skipping statusbar init");
+            NSLog(@"ruhzeit: NSApp not ready, skipping statusbar init");
             return;
         }
-        gMenuTarget = [[PausaMenuTarget alloc] init];
+        gMenuTarget = [[RuhzeitMenuTarget alloc] init];
         gStatusItem = [[NSStatusBar systemStatusBar]
                        statusItemWithLength:NSVariableStatusItemLength];
         if (gStatusItem == nil) return;
@@ -150,7 +150,7 @@ void pausa_statusbar_init(const char *title) {
     });
 }
 
-void pausa_statusbar_set_title(const char *title) {
+void ruhzeit_statusbar_set_title(const char *title) {
     NSString *t = NSStr(title);
     onMain(^{
         if (gStatusItem == nil) return;
@@ -225,7 +225,7 @@ static NSImage *makeFallbackStatusIcon(NSInteger state) {
     return img;
 }
 
-void pausa_statusbar_set_builtin_icon(int state) {
+void ruhzeit_statusbar_set_builtin_icon(int state) {
     NSInteger st = state;
     onMain(^{
         @try {
@@ -233,7 +233,7 @@ void pausa_statusbar_set_builtin_icon(int state) {
 
             NSImage *img = nil;
             if ([NSImage respondsToSelector:@selector(imageWithSystemSymbolName:accessibilityDescription:)]) {
-                // Pausa's minimum deployment target is macOS 11, where SF
+                // Ruhzeit's minimum deployment target is macOS 11, where SF
                 // Symbols are always available, so this branch is the icon in
                 // practice and makeFallbackStatusIcon is effectively legacy.
                 // The default glyph echoes the app icon: a ring around the
@@ -260,12 +260,12 @@ void pausa_statusbar_set_builtin_icon(int state) {
             gStatusItem.button.imagePosition =
                 gStatusItem.button.title.length > 0 ? NSImageLeading : NSImageOnly;
         } @catch (NSException *e) {
-            NSLog(@"pausa: set_builtin_icon exception: %@", e);
+            NSLog(@"ruhzeit: set_builtin_icon exception: %@", e);
         }
     });
 }
 
-void pausa_statusbar_set_image_data(const void *data, int len) {
+void ruhzeit_statusbar_set_image_data(const void *data, int len) {
     if (data == NULL || len <= 0) {
         onMain(^{
             if (gStatusItem) gStatusItem.button.image = nil;
@@ -281,7 +281,7 @@ void pausa_statusbar_set_image_data(const void *data, int len) {
             if (gStatusItem == nil) return;
             NSImage *img = [[NSImage alloc] initWithData:bytes];
             if (img == nil) {
-                NSLog(@"pausa: status image: failed to decode PNG");
+                NSLog(@"ruhzeit: status image: failed to decode PNG");
                 return;
             }
             // Render at 18pt logical size — Apple's menu-bar icon target
@@ -298,12 +298,12 @@ void pausa_statusbar_set_image_data(const void *data, int len) {
             // Image-leading layout looks correct in macOS menu bar.
             gStatusItem.button.imagePosition = NSImageOnly;
         } @catch (NSException *e) {
-            NSLog(@"pausa: set_image_data exception: %@", e);
+            NSLog(@"ruhzeit: set_image_data exception: %@", e);
         }
     });
 }
 
-void pausa_statusbar_add_item(const char *title, int tag, int enabled) {
+void ruhzeit_statusbar_add_item(const char *title, int tag, int enabled) {
     NSString *t = NSStr(title);
     int e = enabled;
     int tg = tag;
@@ -319,13 +319,13 @@ void pausa_statusbar_add_item(const char *title, int tag, int enabled) {
     });
 }
 
-void pausa_statusbar_add_separator(void) {
+void ruhzeit_statusbar_add_separator(void) {
     onMain(^{
         if (gStatusMenu) [gStatusMenu addItem:[NSMenuItem separatorItem]];
     });
 }
 
-void pausa_statusbar_update_item(int tag, const char *title) {
+void ruhzeit_statusbar_update_item(int tag, const char *title) {
     NSString *t = NSStr(title);
     int tg = tag;
     onMain(^{
@@ -335,7 +335,7 @@ void pausa_statusbar_update_item(int tag, const char *title) {
     });
 }
 
-void pausa_statusbar_set_item_hidden(int tag, int hidden) {
+void ruhzeit_statusbar_set_item_hidden(int tag, int hidden) {
     int tg = tag, h = hidden;
     onMain(^{
         if (gStatusMenu == nil) return;
@@ -344,7 +344,7 @@ void pausa_statusbar_set_item_hidden(int tag, int hidden) {
     });
 }
 
-void pausa_statusbar_remove(void) {
+void ruhzeit_statusbar_remove(void) {
     onMain(^{
         if (gStatusItem) {
             [[NSStatusBar systemStatusBar] removeStatusItem:gStatusItem];
@@ -356,7 +356,7 @@ void pausa_statusbar_remove(void) {
 
 // Workspace ------------------------------------------------------------------
 
-char *pausa_workspace_frontmost_app(void) {
+char *ruhzeit_workspace_frontmost_app(void) {
     __block char *result = NULL;
     @try {
         NSRunningApplication *app = [[NSWorkspace sharedWorkspace] frontmostApplication];
@@ -374,7 +374,7 @@ char *pausa_workspace_frontmost_app(void) {
         if (cstr == NULL) return NULL;
         result = strdup(cstr);
     } @catch (NSException *e) {
-        NSLog(@"pausa: frontmostApplication exception: %@", e);
+        NSLog(@"ruhzeit: frontmostApplication exception: %@", e);
     }
     return result;
 }
@@ -391,7 +391,7 @@ static NSRunningApplication *findRunningApp(NSString *ident) {
     return nil;
 }
 
-int pausa_workspace_activate(const char *identifier) {
+int ruhzeit_workspace_activate(const char *identifier) {
     if (identifier == NULL) return 0;
     NSString *ident = NSStr(identifier);
     __block int ok = 0;
@@ -401,27 +401,27 @@ int pausa_workspace_activate(const char *identifier) {
             ok = [app activateWithOptions:NSApplicationActivateIgnoringOtherApps] ? 1 : 0;
         }
     } @catch (NSException *e) {
-        NSLog(@"pausa: activate exception: %@", e);
+        NSLog(@"ruhzeit: activate exception: %@", e);
     }
     return ok;
 }
 
-void pausa_app_hide_self(void) {
+void ruhzeit_app_hide_self(void) {
     onMain(^{
         if (NSApp == nil) return;
         @try {
             // [NSApp hide:nil] is the AppKit equivalent of Cmd-H. It removes
-            // Pausa from the screen entirely, which causes macOS to focus
+            // Ruhzeit from the screen entirely, which causes macOS to focus
             // whatever app comes next in the activation stack -- without
             // forcing a Space switch first.
             [NSApp hide:nil];
         } @catch (NSException *e) {
-            NSLog(@"pausa: hide_self exception: %@", e);
+            NSLog(@"ruhzeit: hide_self exception: %@", e);
         }
     });
 }
 
-int pausa_workspace_activate_url(const char *bundleIdentifier) {
+int ruhzeit_workspace_activate_url(const char *bundleIdentifier) {
     if (bundleIdentifier == NULL) return 0;
     NSString *ident = NSStr(bundleIdentifier);
     __block int ok = 0;
@@ -440,7 +440,7 @@ int pausa_workspace_activate_url(const char *bundleIdentifier) {
                                               completionHandler:^(NSRunningApplication * _Nullable app,
                                                                   NSError * _Nullable error) {
                 if (error != nil) {
-                    NSLog(@"pausa: activate_url completion error: %@", error);
+                    NSLog(@"ruhzeit: activate_url completion error: %@", error);
                 }
             }];
             ok = 1;
@@ -452,7 +452,7 @@ int pausa_workspace_activate_url(const char *bundleIdentifier) {
             ok = [app activateWithOptions:NSApplicationActivateIgnoringOtherApps] ? 1 : 0;
         }
     } @catch (NSException *e) {
-        NSLog(@"pausa: activate_url exception: %@", e);
+        NSLog(@"ruhzeit: activate_url exception: %@", e);
     }
     return ok;
 }
@@ -476,7 +476,7 @@ static void registerNotifCategoryIfNeeded(void) {
                                                  title:@"Postpone"
                                                options:UNNotificationActionOptionNone];
         UNNotificationCategory *cat =
-            [UNNotificationCategory categoryWithIdentifier:@"PAUSA_BREAK"
+            [UNNotificationCategory categoryWithIdentifier:@"RUHZEIT_BREAK"
                                                    actions:@[postpone, skip]
                                          intentIdentifiers:@[]
                                                    options:UNNotificationCategoryOptionNone];
@@ -484,20 +484,20 @@ static void registerNotifCategoryIfNeeded(void) {
         [center setNotificationCategories:[NSSet setWithObject:cat]];
         gNotifReady = YES;
     } @catch (NSException *e) {
-        NSLog(@"pausa: notif category register exception: %@", e);
+        NSLog(@"ruhzeit: notif category register exception: %@", e);
     }
 }
 
-void pausa_notify_request_auth(void) {
+void ruhzeit_notify_request_auth(void) {
     if (!isBundledApp()) {
-        NSLog(@"pausa: not running from .app bundle, notifications disabled");
+        NSLog(@"ruhzeit: not running from .app bundle, notifications disabled");
         return;
     }
     onMain(^{
         @try {
             UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
             if (gNotifDelegate == nil) {
-                gNotifDelegate = [[PausaNotifDelegate alloc] init];
+                gNotifDelegate = [[RuhzeitNotifDelegate alloc] init];
                 center.delegate = gNotifDelegate;
             }
             registerNotifCategoryIfNeeded();
@@ -507,12 +507,12 @@ void pausa_notify_request_auth(void) {
                     (void)granted; (void)error;
                 }];
         } @catch (NSException *e) {
-            NSLog(@"pausa: requestAuth exception: %@", e);
+            NSLog(@"ruhzeit: requestAuth exception: %@", e);
         }
     });
 }
 
-void pausa_notify_post(const char *title, const char *body, int withActions, int withSound) {
+void ruhzeit_notify_post(const char *title, const char *body, int withActions, int withSound) {
     if (!isBundledApp()) return;
     NSString *t = NSStr(title);
     NSString *b = NSStr(body);
@@ -522,7 +522,7 @@ void pausa_notify_post(const char *title, const char *body, int withActions, int
         @try {
             UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
             if (gNotifDelegate == nil) {
-                gNotifDelegate = [[PausaNotifDelegate alloc] init];
+                gNotifDelegate = [[RuhzeitNotifDelegate alloc] init];
                 center.delegate = gNotifDelegate;
             }
             registerNotifCategoryIfNeeded();
@@ -530,7 +530,7 @@ void pausa_notify_post(const char *title, const char *body, int withActions, int
             UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
             content.title = t;
             content.body = b;
-            if (actions) content.categoryIdentifier = @"PAUSA_BREAK";
+            if (actions) content.categoryIdentifier = @"RUHZEIT_BREAK";
             if (sound) content.sound = [UNNotificationSound defaultSound];
 
             UNNotificationRequest *req =
@@ -539,14 +539,14 @@ void pausa_notify_post(const char *title, const char *body, int withActions, int
                                                      trigger:nil];
             [center addNotificationRequest:req withCompletionHandler:nil];
         } @catch (NSException *e) {
-            NSLog(@"pausa: notify post exception: %@", e);
+            NSLog(@"ruhzeit: notify post exception: %@", e);
         }
     });
 }
 
 // Idle -----------------------------------------------------------------------
 
-double pausa_idle_seconds(void) {
+double ruhzeit_idle_seconds(void) {
     @try {
         CFTimeInterval secs =
             CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateHIDSystemState,
@@ -554,7 +554,7 @@ double pausa_idle_seconds(void) {
         if (secs < 0) return 0.0;
         return (double)secs;
     } @catch (NSException *e) {
-        NSLog(@"pausa: idle exception: %@", e);
+        NSLog(@"ruhzeit: idle exception: %@", e);
         return 0.0;
     }
 }
@@ -566,7 +566,7 @@ double pausa_idle_seconds(void) {
 //      default input device — true when ANY process holds the mic open.
 //      This catches every video-call client (Zoom, Meet, Teams, Discord,
 //      browser-based meetings, voice memos, system dictation, ...) and
-//      requires no microphone permission for Pausa itself.
+//      requires no microphone permission for Ruhzeit itself.
 //
 //   2. Apple's private MediaRemote framework, via dlsym. The function
 //      MRMediaRemoteGetNowPlayingApplicationIsPlaying(dispatch_queue, block)
@@ -591,7 +591,7 @@ static AudioObjectID defaultInputDevice(void) {
     return dev;
 }
 
-int pausa_busy_microphone_active(void) {
+int ruhzeit_busy_microphone_active(void) {
     @try {
         AudioObjectID dev = defaultInputDevice();
         if (dev == kAudioObjectUnknown) return 0;
@@ -608,7 +608,7 @@ int pausa_busy_microphone_active(void) {
         }
         return running ? 1 : 0;
     } @catch (NSException *e) {
-        NSLog(@"pausa: mic_active exception: %@", e);
+        NSLog(@"ruhzeit: mic_active exception: %@", e);
         return 0;
     }
 }
@@ -635,20 +635,20 @@ static void loadMediaRemoteIfNeeded(void) {
             if (handle != NULL) break;
         }
         if (handle == NULL) {
-            NSLog(@"pausa: MediaRemote unavailable: %s", dlerror());
+            NSLog(@"ruhzeit: MediaRemote unavailable: %s", dlerror());
             gMRLoadFailed = YES;
             return;
         }
         gMRGetNowPlaying = (MRGetNowPlayingIsPlayingFn)
             dlsym(handle, "MRMediaRemoteGetNowPlayingApplicationIsPlaying");
         if (gMRGetNowPlaying == NULL) {
-            NSLog(@"pausa: MediaRemote symbol missing: %s", dlerror());
+            NSLog(@"ruhzeit: MediaRemote symbol missing: %s", dlerror());
             gMRLoadFailed = YES;
         }
     });
 }
 
-int pausa_busy_now_playing_status(void) {
+int ruhzeit_busy_now_playing_status(void) {
     loadMediaRemoteIfNeeded();
     if (gMRLoadFailed || gMRGetNowPlaying == NULL) return -1;
 
@@ -672,23 +672,23 @@ int pausa_busy_now_playing_status(void) {
         }
         return result ? 1 : 0;
     } @catch (NSException *e) {
-        NSLog(@"pausa: now_playing exception: %@", e);
+        NSLog(@"ruhzeit: now_playing exception: %@", e);
         return -1;
     }
 }
 
-int pausa_busy_now_playing_active(void) {
-    return pausa_busy_now_playing_status() == 1 ? 1 : 0;
+int ruhzeit_busy_now_playing_active(void) {
+    return ruhzeit_busy_now_playing_status() == 1 ? 1 : 0;
 }
 
 // Windows --------------------------------------------------------------------
 
-int pausa_screen_count(void) {
+int ruhzeit_screen_count(void) {
     __block int n = 1;
     @try {
         n = (int)[[NSScreen screens] count];
     } @catch (NSException *e) {
-        NSLog(@"pausa: screen_count exception: %@", e);
+        NSLog(@"ruhzeit: screen_count exception: %@", e);
     }
     return n;
 }
@@ -708,7 +708,7 @@ static NSWindow *findMainWindow(void) {
     return best;
 }
 
-void pausa_window_bring_to_current_space(void) {
+void ruhzeit_window_bring_to_current_space(void) {
     onMain(^{
         if (NSApp == nil) return;
         @try {
@@ -720,24 +720,24 @@ void pausa_window_bring_to_current_space(void) {
             [w makeKeyAndOrderFront:nil];
             [NSApp activateIgnoringOtherApps:YES];
         } @catch (NSException *e) {
-            NSLog(@"pausa: bring_to_current_space exception: %@", e);
+            NSLog(@"ruhzeit: bring_to_current_space exception: %@", e);
         }
     });
 }
 
-void pausa_app_set_accessory(void) {
+void ruhzeit_app_set_accessory(void) {
     onMain(^{
         if (NSApp == nil) return;
         @try {
-            // NSApplicationActivationPolicyAccessory removes the Pausa Dock
+            // NSApplicationActivationPolicyAccessory removes the Ruhzeit Dock
             // icon AND lets us float over fullscreen apps. Without this,
             // macOS refuses to show our windows on a fullscreen Space.
             if ([NSApp activationPolicy] != NSApplicationActivationPolicyAccessory) {
                 [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
-                NSLog(@"pausa: switched to accessory activation policy");
+                NSLog(@"ruhzeit: switched to accessory activation policy");
             }
         } @catch (NSException *e) {
-            NSLog(@"pausa: set_accessory exception: %@", e);
+            NSLog(@"ruhzeit: set_accessory exception: %@", e);
         }
     });
 }
@@ -868,7 +868,7 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
     NSTextField *timerLabel = makeStyledLabel(
         NSMakeRect(cx - 300, cy + timerOffsetY, 600, timerHeight),
         timer, timerSize, NSFontWeightUltraLight, [NSColor whiteColor]);
-    timerLabel.tag = PAUSA_TAG_TIMER;
+    timerLabel.tag = RUHZEIT_TAG_TIMER;
     [root addSubview:timerLabel];
 
     // "REMAINING" sub-label ----------------------------------------------
@@ -923,10 +923,10 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         CGFloat gap = 16;
         NSButton *postpone = makeOverlayButton(
             NSMakeRect(cx - btnW - gap / 2, btnY, btnW, btnH),
-            @"Postpone", PAUSA_OVERLAY_POSTPONE, buttonTarget, YES);
+            @"Postpone", RUHZEIT_OVERLAY_POSTPONE, buttonTarget, YES);
         NSButton *skip = makeOverlayButton(
             NSMakeRect(cx + gap / 2, btnY, btnW, btnH),
-            @"Skip", PAUSA_OVERLAY_SKIP, buttonTarget, NO);
+            @"Skip", RUHZEIT_OVERLAY_SKIP, buttonTarget, NO);
         [root addSubview:postpone];
         [root addSubview:skip];
     }
@@ -935,8 +935,8 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
 }
 
 // Compact-mode overlay dimensions (fullscreen=0). Centered on each screen.
-#define PAUSA_COMPACT_WIDTH  720.0
-#define PAUSA_COMPACT_HEIGHT 520.0
+#define RUHZEIT_COMPACT_WIDTH  720.0
+#define RUHZEIT_COMPACT_HEIGHT 520.0
 
 // activeScreen returns the NSScreen containing the mouse cursor, falling
 // back to mainScreen / first screen.
@@ -957,14 +957,14 @@ static NSRect frameForScreen(NSScreen *screen, BOOL fullscreen) {
     NSRect screenFrame = screen.frame;
     if (fullscreen) return screenFrame;
 
-    CGFloat w = PAUSA_COMPACT_WIDTH;
-    CGFloat h = PAUSA_COMPACT_HEIGHT;
+    CGFloat w = RUHZEIT_COMPACT_WIDTH;
+    CGFloat h = RUHZEIT_COMPACT_HEIGHT;
     return NSMakeRect(NSMidX(screenFrame) - w / 2,
                       NSMidY(screenFrame) - h / 2,
                       w, h);
 }
 
-void pausa_overlays_create(const char *kind, const char *title,
+void ruhzeit_overlays_create(const char *kind, const char *title,
                            const char *timer, const char *tip,
                            const char *hexAccent, int showActions,
                            int fullscreen, int currentScreenOnly) {
@@ -979,11 +979,11 @@ void pausa_overlays_create(const char *kind, const char *title,
 
     onMain(^{
         if (NSApp == nil) {
-            NSLog(@"pausa: overlays_create: NSApp nil");
+            NSLog(@"ruhzeit: overlays_create: NSApp nil");
             return;
         }
         @try {
-            if (gOverlayTarget == nil) gOverlayTarget = [[PausaOverlayTarget alloc] init];
+            if (gOverlayTarget == nil) gOverlayTarget = [[RuhzeitOverlayTarget alloc] init];
             if (gOverlays == nil) gOverlays = [NSMutableArray array];
             for (NSWindow *w in gOverlays) [w close];
             [gOverlays removeAllObjects];
@@ -996,7 +996,7 @@ void pausa_overlays_create(const char *kind, const char *title,
             } else {
                 targetScreens = [NSScreen screens];
             }
-            NSLog(@"pausa: overlays_create: %lu target screen(s) (fullscreen=%d, currentOnly=%d)",
+            NSLog(@"ruhzeit: overlays_create: %lu target screen(s) (fullscreen=%d, currentOnly=%d)",
                   (unsigned long)targetScreens.count, fs, currentOnly);
 
             for (NSUInteger i = 0; i < targetScreens.count; i++) {
@@ -1004,7 +1004,7 @@ void pausa_overlays_create(const char *kind, const char *title,
                 NSRect screenFrame = screen.frame;
                 NSRect panelFrame  = frameForScreen(screen, fs);
 
-                NSLog(@"pausa: screen %lu frame=(%g,%g %gx%g) panel=(%g,%g %gx%g)",
+                NSLog(@"ruhzeit: screen %lu frame=(%g,%g %gx%g) panel=(%g,%g %gx%g)",
                       (unsigned long)i,
                       screenFrame.origin.x, screenFrame.origin.y,
                       screenFrame.size.width, screenFrame.size.height,
@@ -1085,51 +1085,51 @@ void pausa_overlays_create(const char *kind, const char *title,
                 // screen's current Space rejected the panel), force the
                 // frame again after the order operation has settled.
                 if (win.screen != screen) {
-                    NSLog(@"pausa: panel drifted from screen %lu to %@, re-anchoring",
+                    NSLog(@"ruhzeit: panel drifted from screen %lu to %@, re-anchoring",
                           (unsigned long)i, win.screen);
                     [win setFrame:panelFrame display:YES animate:NO];
                 }
 
                 [gOverlays addObject:win];
-                NSLog(@"pausa: overlay panel placed on screen %lu, final=(%g,%g %gx%g) %@",
+                NSLog(@"ruhzeit: overlay panel placed on screen %lu, final=(%g,%g %gx%g) %@",
                       (unsigned long)i,
                       win.frame.origin.x, win.frame.origin.y,
                       win.frame.size.width, win.frame.size.height,
                       (win.screen == screen ? @"OK" : @"MISMATCH"));
             }
-            NSLog(@"pausa: %lu overlays active", (unsigned long)gOverlays.count);
+            NSLog(@"ruhzeit: %lu overlays active", (unsigned long)gOverlays.count);
         } @catch (NSException *e) {
-            NSLog(@"pausa: overlays_create exception: %@", e);
+            NSLog(@"ruhzeit: overlays_create exception: %@", e);
         }
     });
 }
 
-void pausa_overlays_update_timer(const char *timer) {
+void ruhzeit_overlays_update_timer(const char *timer) {
     NSString *t = NSStr(timer);
     onMain(^{
         if (gOverlays == nil) return;
         @try {
             for (NSWindow *win in gOverlays) {
                 for (NSView *v in win.contentView.subviews) {
-                    if ([v isKindOfClass:[NSTextField class]] && v.tag == PAUSA_TAG_TIMER) {
+                    if ([v isKindOfClass:[NSTextField class]] && v.tag == RUHZEIT_TAG_TIMER) {
                         ((NSTextField *)v).stringValue = t;
                     }
                 }
             }
         } @catch (NSException *e) {
-            NSLog(@"pausa: overlay update exception: %@", e);
+            NSLog(@"ruhzeit: overlay update exception: %@", e);
         }
     });
 }
 
-void pausa_overlays_close(void) {
+void ruhzeit_overlays_close(void) {
     onMain(^{
         if (gOverlays == nil) return;
         @try {
             for (NSWindow *w in gOverlays) [w close];
             [gOverlays removeAllObjects];
         } @catch (NSException *e) {
-            NSLog(@"pausa: overlays close exception: %@", e);
+            NSLog(@"ruhzeit: overlays close exception: %@", e);
         }
     });
 }
@@ -1139,7 +1139,7 @@ void pausa_overlays_close(void) {
 // SMAppService.mainAppService registers the running .app bundle as a login
 // item (macOS 13+). Requires a bundled app; in `wails dev` it's a no-op.
 
-int pausa_login_item_set_enabled(int enabled) {
+int ruhzeit_login_item_set_enabled(int enabled) {
     if (!isBundledApp()) return 0;
     __block int ok = 0;
     @try {
@@ -1160,27 +1160,27 @@ int pausa_login_item_set_enabled(int enabled) {
                     ok = [svc unregisterAndReturnError:&err] ? 1 : 0;
                 }
             }
-            if (!ok) NSLog(@"pausa: login item %@ failed: %@",
+            if (!ok) NSLog(@"ruhzeit: login item %@ failed: %@",
                            enabled ? @"register" : @"unregister", err);
         }
     } @catch (NSException *e) {
-        NSLog(@"pausa: login item exception: %@", e);
+        NSLog(@"ruhzeit: login item exception: %@", e);
     }
     return ok;
 }
 
 // Activation policy -----------------------------------------------------------
 
-void pausa_app_set_regular_policy(void) {
+void ruhzeit_app_set_regular_policy(void) {
     onMain(^{
         if (NSApp == nil) return;
         @try {
             if ([NSApp activationPolicy] != NSApplicationActivationPolicyRegular) {
                 [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
-                NSLog(@"pausa: switched to regular activation policy (Dock icon on)");
+                NSLog(@"ruhzeit: switched to regular activation policy (Dock icon on)");
             }
         } @catch (NSException *e) {
-            NSLog(@"pausa: set_regular_policy exception: %@", e);
+            NSLog(@"ruhzeit: set_regular_policy exception: %@", e);
         }
     });
 }

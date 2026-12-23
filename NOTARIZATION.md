@@ -1,6 +1,6 @@
 # Signing & notarization
 
-Pausa's release workflow signs and notarizes macOS builds when the required
+Ruhzeit's release workflow signs and notarizes macOS builds when the required
 Apple secrets are configured. When they are absent (for example on forks or
 PRs), the workflow falls back to an **unsigned** build and prints a warning, so
 the pipeline keeps working.
@@ -85,21 +85,21 @@ scripts/release.sh 1.0.6
 Or sign/notarize an existing bundle directly:
 
 ```bash
-scripts/sign-notarize.sh build/bin/pausa.app dist/pausa.app.zip
+scripts/sign-notarize.sh build/bin/ruhzeit.app dist/ruhzeit.app.zip
 ```
 
 ## Verifying a downloaded build
 
 ```bash
-spctl --assess --type install -vvv /Applications/pausa.app   # → accepted, source=Notarized Developer ID
-codesign -dvv /Applications/pausa.app                        # expect Timestamp= and flags=…(runtime)
-xcrun stapler validate /Applications/pausa.app
+spctl --assess --type install -vvv /Applications/ruhzeit.app   # → accepted, source=Notarized Developer ID
+codesign -dvv /Applications/ruhzeit.app                        # expect Timestamp= and flags=…(runtime)
+xcrun stapler validate /Applications/ruhzeit.app
 ```
 
 ## Notes
 
 - Notarization is per build; every release must be notarized again.
-- The first time Pausa reads a browser tab, macOS shows an Automation prompt
+- The first time Ruhzeit reads a browser tab, macOS shows an Automation prompt
   (System Settings → Privacy & Security → Automation). This cannot be exercised
   in CI — the check simply no-ops there.
 - Never add `com.apple.security.get-task-allow` to the entitlements; the notary

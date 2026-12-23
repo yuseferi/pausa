@@ -8,7 +8,7 @@ import { completeWelcome } from '../lib/store'
 
     <div class="welcome__inner">
       <div class="welcome__logo">☕</div>
-      <h1 class="welcome__title">Welcome to Pausa</h1>
+      <h1 class="welcome__title">Welcome to Ruhzeit</h1>
       <p class="welcome__sub">A mindful break reminder for healthier work.</p>
 
       <ul class="welcome__features">

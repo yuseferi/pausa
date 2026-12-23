@@ -1,4 +1,4 @@
-// ESLint flat config for the Pausa frontend (plain JS + Vue SFCs).
+// ESLint flat config for the Ruhzeit frontend (plain JS + Vue SFCs).
 // Generated Wails bindings (`wailsjs/`) and build output (`dist/`) are ignored.
 import js from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'

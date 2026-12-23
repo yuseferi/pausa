@@ -13,5 +13,5 @@ if (window.runtime) {
 } else {
   window.addEventListener('wails:ready', init, { once: true })
   // Defensive fallback in case the event was missed entirely.
-  setTimeout(() => { if (!window.__pausaInited) init() }, 500)
+  setTimeout(() => { if (!window.__ruhzeitInited) init() }, 500)
 }

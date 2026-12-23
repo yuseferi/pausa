@@ -48,7 +48,7 @@ func CloseNotifications(ctx context.Context) {
 // actions are macOS-only, so withActions and withSound are ignored here.
 func Notify(ctx context.Context, title, body string, withActions, withSound bool) {
 	if err := wailsruntime.SendNotification(ctx, wailsruntime.NotificationOptions{
-		ID:    "pausa-break-warning",
+		ID:    "ruhzeit-break-warning",
 		Title: title,
 		Body:  body,
 	}); err != nil {

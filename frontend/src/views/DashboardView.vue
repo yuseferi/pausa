@@ -35,7 +35,7 @@ const statusLabel = computed(() => {
     <header class="dashboard__header">
       <div class="brand">
         <span class="brand__dot" :class="{ 'brand__dot--paused': isAnyPaused }" />
-        <span class="brand__text">Pausa</span>
+        <span class="brand__text">Ruhzeit</span>
       </div>
       <button class="btn btn--ghost btn--icon" @click="ui.openPreferences" aria-label="Preferences">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -73,7 +73,7 @@ const statusLabel = computed(() => {
           <strong>busy</strong> mode instead — it never counts as idle rest.
         </template>
         <template v-else>
-          Break timer is paused because Pausa detected
+          Break timer is paused because Ruhzeit detected
           <strong>{{ pauseDetail || 'busy activity' }}</strong>.
           The countdown will resume automatically when you're free.
         </template>

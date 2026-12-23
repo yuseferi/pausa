@@ -99,7 +99,7 @@ onUnmounted(() => {
     </div>
 
     <p v-if="hasUnavailable" class="detection-health__warning" role="status">
-      Some sources are unavailable. Pausa keeps using the remaining signals.
+      Some sources are unavailable. Ruhzeit keeps using the remaining signals.
     </p>
     <p v-if="error" class="detection-health__error" role="alert">{{ error }}</p>
 

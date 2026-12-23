@@ -1,6 +1,6 @@
-// Package update checks GitHub releases for a newer Pausa version.
+// Package update checks GitHub releases for a newer Ruhzeit version.
 //
-// Privacy: Pausa makes no network requests at runtime. This check only runs
+// Privacy: Ruhzeit makes no network requests at runtime. This check only runs
 // when the user explicitly clicks "Check for updates" — never automatically.
 package update
 
@@ -13,14 +13,14 @@ import (
 	"strings"
 	"time"
 
-	"pausa/internal/version"
+	"ruhzeit/internal/version"
 )
 
 const (
 	// repoAPI is the GitHub API endpoint for the latest release.
-	repoAPI = "https://api.github.com/repos/yuseferi/pausa/releases/latest"
+	repoAPI = "https://api.github.com/repos/yuseferi/ruhzeit/releases/latest"
 	// releasesPage is the fallback URL shown when the API is unreachable.
-	releasesPage = "https://github.com/yuseferi/pausa/releases/latest"
+	releasesPage = "https://github.com/yuseferi/ruhzeit/releases/latest"
 )
 
 // Info is the result of a version check. Error is non-empty when the check
@@ -49,7 +49,7 @@ func Check(ctx context.Context) Info {
 		return info
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "pausa-update-check/"+current)
+	req.Header.Set("User-Agent", "ruhzeit-update-check/"+current)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

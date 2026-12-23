@@ -13,13 +13,13 @@ import (
 
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"pausa/internal/config"
-	"pausa/internal/platform"
-	"pausa/internal/scheduler"
-	"pausa/internal/stats"
-	"pausa/internal/tips"
-	"pausa/internal/update"
-	"pausa/internal/version"
+	"ruhzeit/internal/config"
+	"ruhzeit/internal/platform"
+	"ruhzeit/internal/scheduler"
+	"ruhzeit/internal/stats"
+	"ruhzeit/internal/tips"
+	"ruhzeit/internal/update"
+	"ruhzeit/internal/version"
 )
 
 // Status-bar menu item tags. Negative numbers reserved for internal use.
@@ -171,9 +171,9 @@ func (a *App) runStatsWriter() {
 func (a *App) DomReady(ctx context.Context) {
 	a.nativeOnce.Do(func() {
 		// Switch to accessory activation policy *before* the first break
-		// fires. Without this, macOS treats Pausa as a regular app and
+		// fires. Without this, macOS treats Ruhzeit as a regular app and
 		// refuses to render its windows on top of fullscreen-app Spaces.
-		// As a side effect, this also removes the Dock icon — Pausa is
+		// As a side effect, this also removes the Dock icon — Ruhzeit is
 		// menu-bar-driven anyway. Users who opted into ShowInDock keep
 		// the regular policy (Dock icon) at the cost of that capability.
 		if a.cfg.Get().General.ShowInDock {
@@ -358,7 +358,7 @@ func (a *App) RefreshDetection() platform.DetectionHealth {
 func (a *App) GetCapabilities() platform.Capabilities { return platform.Caps }
 
 // CheckForUpdates queries GitHub releases for a newer version. It only runs
-// when the user clicks the update button — never automatically — so Pausa
+// when the user clicks the update button — never automatically — so Ruhzeit
 // stays network-silent otherwise.
 func (a *App) CheckForUpdates() update.Info {
 	ctx := a.ctx
@@ -374,7 +374,7 @@ func (a *App) ShowMainWindow() { wailsruntime.WindowShow(a.ctx) }
 // FocusExisting surfaces the running instance's window in response to a
 // second launch. Unminimising first matters when the window is minimized:
 // WindowShow alone is a no-op for a minimized window, so the second launch
-// would exit without bringing Pausa into view.
+// would exit without bringing Ruhzeit into view.
 func (a *App) FocusExisting() {
 	if a.ctx == nil {
 		return
@@ -424,7 +424,7 @@ func (a *App) setupStatusBar() {
 	sb.SetItemHidden(tagResume, true)
 	sb.AddItem(tagReset, "Reset Schedule", a.sched.Reset)
 	sb.AddSeparator()
-	sb.AddItem(tagShow, "Show Pausa", func() {
+	sb.AddItem(tagShow, "Show Ruhzeit", func() {
 		wailsruntime.WindowShow(a.ctx)
 	})
 	sb.AddItem(tagPrefs, "Preferences…", func() {
@@ -432,7 +432,7 @@ func (a *App) setupStatusBar() {
 		wailsruntime.EventsEmit(a.ctx, "ui:open-preferences")
 	})
 	sb.AddSeparator()
-	sb.AddItem(tagQuit, "Quit Pausa", func() { wailsruntime.Quit(a.ctx) })
+	sb.AddItem(tagQuit, "Quit Ruhzeit", func() { wailsruntime.Quit(a.ctx) })
 }
 
 func (a *App) updateStatusBar(snap scheduler.Snapshot) {
@@ -583,7 +583,7 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 	case scheduler.EventNotify:
 		// Capture the frontmost app NOW, before the user can interact with
 		// the notification (which would change focus). If we wait until
-		// EventBreakStart we may have already activated Pausa and lose the
+		// EventBreakStart we may have already activated Ruhzeit and lose the
 		// real previous-app context, especially when the previous app was
 		// in a fullscreen Space.
 		if name := platform.FrontmostApp(); name != "" {
@@ -684,7 +684,7 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 		// A natural break is credited from idle time: no overlay was ever
 		// shown and no previous app is needed. Drop any app captured at the
 		// pre-break warning so a later break can't restore a stale one, and
-		// do NOT hide Pausa (that would make the dashboard vanish).
+		// do NOT hide Ruhzeit (that would make the dashboard vanish).
 		*previousApp = ""
 
 	case scheduler.EventReset:

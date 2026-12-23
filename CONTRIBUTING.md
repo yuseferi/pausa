@@ -1,11 +1,11 @@
-# Contributing to Pausa
+# Contributing to Ruhzeit
 
-Thanks for helping improve Pausa. This guide covers the local setup and the
+Thanks for helping improve Ruhzeit. This guide covers the local setup and the
 conventions the project follows.
 
 ## Prerequisites
 
-- macOS (Pausa is macOS-only at runtime; non-macOS builds exist only to keep CI
+- macOS (Ruhzeit is macOS-only at runtime; non-macOS builds exist only to keep CI
   cross-compiling)
 - Go 1.25+
 - Node.js 18+
@@ -15,8 +15,8 @@ conventions the project follows.
 ## Getting started
 
 ```bash
-git clone https://github.com/yuseferi/pausa.git
-cd pausa
+git clone https://github.com/yuseferi/ruhzeit.git
+cd ruhzeit
 
 # The Go //go:embed directive needs frontend/dist to exist on a clean checkout.
 mkdir -p frontend/dist && touch frontend/dist/.gitkeep
@@ -60,7 +60,7 @@ machine, and where things live.
 
 ## Commits and releases
 
-Pausa uses [Conventional Commits](https://www.conventionalcommits.org/) and
+Ruhzeit uses [Conventional Commits](https://www.conventionalcommits.org/) and
 **semantic-release** on `main` — versions and changelogs are generated from
 commit messages, so the prefix matters:
 

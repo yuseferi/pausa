@@ -40,7 +40,7 @@ const check = async () => {
 }
 
 const openReleases = () => {
-  const url = result.value?.url || 'https://github.com/yuseferi/pausa/releases/latest'
+  const url = result.value?.url || 'https://github.com/yuseferi/ruhzeit/releases/latest'
   try {
     BrowserOpenURL(url)
   } catch {
@@ -85,7 +85,7 @@ const openReleases = () => {
       <span class="field__label">
         App updates
         <small class="field__hint">
-          Pausa never checks automatically and makes no network requests on its own.
+          Ruhzeit never checks automatically and makes no network requests on its own.
           This button queries GitHub releases once, only when you click it.
         </small>
       </span>

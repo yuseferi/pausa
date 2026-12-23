@@ -1,4 +1,4 @@
-// Package log configures slog to write to ~/Library/Logs/Pausa/pausa.log on
+// Package log configures slog to write to ~/Library/Logs/Ruhzeit/ruhzeit.log on
 // macOS (and the platform equivalent elsewhere), with stderr fallback.
 package log
 
@@ -13,7 +13,7 @@ import (
 // (caller should Close on shutdown). If file logging fails for any reason,
 // logging falls back to stderr only and the returned file is nil.
 //
-// The level can be overridden at runtime via the PAUSA_LOG_LEVEL env var:
+// The level can be overridden at runtime via the RUHZEIT_LOG_LEVEL env var:
 // "debug", "info" (default), "warn", "error". Useful for diagnosing busy
 // detection, scheduler transitions, etc. without recompiling.
 func Init(defaultLevel slog.Level) *os.File {
@@ -37,7 +37,12 @@ func Init(defaultLevel slog.Level) *os.File {
 }
 
 func levelFromEnv(fallback slog.Level) slog.Level {
-	switch os.Getenv("PAUSA_LOG_LEVEL") {
+	val := os.Getenv("RUHZEIT_LOG_LEVEL")
+	if val == "" {
+		// Honour the pre-rebrand variable so existing shell snippets keep working.
+		val = os.Getenv("PAUSA_LOG_LEVEL")
+	}
+	switch val {
 	case "debug", "DEBUG":
 		return slog.LevelDebug
 	case "info", "INFO":
@@ -57,5 +62,5 @@ func logPath() (string, error) {
 	}
 	// macOS convention; on other platforms this just lives under ~/Library
 	// which is harmless for our cross-compile stubs.
-	return filepath.Join(home, "Library", "Logs", "Pausa", "pausa.log"), nil
+	return filepath.Join(home, "Library", "Logs", "Ruhzeit", "ruhzeit.log"), nil
 }

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"pausa/internal/clock"
+	"ruhzeit/internal/clock"
 )
 
 func localDate(y int, m time.Month, d, hour, min int) time.Time {
@@ -206,7 +206,7 @@ func TestDefaultPathSharesConfigDirectory(t *testing.T) {
 	if filepath.Base(p) != "stats.ndjson" {
 		t.Errorf("base=%q, want stats.ndjson", filepath.Base(p))
 	}
-	if dir := filepath.Base(filepath.Dir(p)); dir != "Pausa" {
-		t.Errorf("dir=%q, want Pausa", dir)
+	if dir := filepath.Base(filepath.Dir(p)); dir != "Ruhzeit" {
+		t.Errorf("dir=%q, want Ruhzeit", dir)
 	}
 }

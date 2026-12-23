@@ -1,4 +1,4 @@
-// Package scheduler is the heart of Pausa. It owns the break state machine
+// Package scheduler is the heart of Ruhzeit. It owns the break state machine
 // and runs as a single goroutine (actor pattern); all interaction happens
 // through the methods on Scheduler, which post commands to the actor's
 // channel. There are no mutexes — concurrency safety follows from "only one
@@ -13,8 +13,8 @@ import (
 	"log/slog"
 	"time"
 
-	"pausa/internal/clock"
-	"pausa/internal/config"
+	"ruhzeit/internal/clock"
+	"ruhzeit/internal/config"
 )
 
 // IdleSource reports how long the user has been idle. Implementations must
