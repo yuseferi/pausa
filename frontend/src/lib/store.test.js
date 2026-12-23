@@ -7,6 +7,7 @@ vi.mock('./api', () => ({
     getConfig: vi.fn(),
     getSnapshot: vi.fn(),
     getCapabilities: vi.fn(),
+    getStatsHistory: vi.fn(),
     isFirstLaunch: vi.fn(),
     saveConfig: vi.fn(),
     markFirstLaunchComplete: vi.fn(),
@@ -19,6 +20,7 @@ import { api } from './api'
 import {
   state, onBreak, ui, init, saveConfig, completeWelcome,
   isAnyPaused, pauseReason, pauseDetail, pauseReasonText,
+  statsHistory, loadStatsHistory,
 } from './store'
 
 const handlers = {}
@@ -52,6 +54,9 @@ beforeAll(async () => {
     busyDetection: false,
     idleDetection: false,
   })
+  api.getStatsHistory.mockResolvedValue([
+    { date: '2026-01-01', taken: 2, skipped: 0, postponed: 0, natural: 0, breakSeconds: 40 },
+  ])
   await init()
 })
 
@@ -67,6 +72,28 @@ describe('store', () => {
     expect(handlers['scheduler:event']).toBeTypeOf('function')
     expect(handlers['scheduler:hydrate']).toBeTypeOf('function')
     expect(handlers['config:updated']).toBeTypeOf('function')
+    expect(statsHistory.value).toHaveLength(1)
+    expect(statsHistory.value[0].taken).toBe(2)
+  })
+
+  it('refreshes stats history after a break outcome event', async () => {
+    api.getStatsHistory.mockClear()
+    api.getStatsHistory.mockResolvedValueOnce([
+      { date: '2026-01-01', taken: 3, skipped: 0, postponed: 0, natural: 0, breakSeconds: 60 },
+    ])
+    handlers['scheduler:event']({
+      kind: 'breakEnd',
+      snapshot: { ...baseSnapshot, stats: { ...baseSnapshot.stats, breaksTaken: 3 } },
+    })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(api.getStatsHistory).toHaveBeenCalledWith(365)
+    expect(statsHistory.value[0].taken).toBe(3)
+    // Restore the fixture for later tests.
+    api.getStatsHistory.mockResolvedValue([
+      { date: '2026-01-01', taken: 2, skipped: 0, postponed: 0, natural: 0, breakSeconds: 40 },
+    ])
+    await loadStatsHistory()
   })
 
   it('tracks the break lifecycle from scheduler events', () => {

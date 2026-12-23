@@ -51,7 +51,10 @@ type App struct {
 
 	// statsQueue decouples the scheduler actor from disk writes. The actor's
 	// sink only enqueues; a background goroutine drains it into stats.Store.
+	// statsFlush asks that writer to drain everything queued so far, so the
+	// UI never reads a history that lags behind the event it just saw.
 	statsQueue chan scheduler.StatsEvent
+	statsFlush chan chan struct{}
 	statsWG    sync.WaitGroup
 
 	// nativeOnce guards setupStatusBar / setupNotifications so they're only
@@ -82,6 +85,7 @@ func New(cfg *config.Store, sched *scheduler.Scheduler, catalog *tips.Catalog, b
 	}
 	if statsStore != nil {
 		a.statsQueue = make(chan scheduler.StatsEvent, 256)
+		a.statsFlush = make(chan chan struct{})
 		sched.SetStatsSink(func(ev scheduler.StatsEvent) {
 			select {
 			case a.statsQueue <- ev:
@@ -120,10 +124,11 @@ func (a *App) Startup(ctx context.Context) {
 }
 
 // runStatsWriter drains the stats queue into the on-disk store. It runs
-// until Shutdown closes the queue after the scheduler has stopped.
+// until Shutdown closes the queue after the scheduler has stopped. Flush
+// requests drain anything already queued before acknowledging.
 func (a *App) runStatsWriter() {
 	defer a.statsWG.Done()
-	for ev := range a.statsQueue {
+	record := func(ev scheduler.StatsEvent) {
 		err := a.stats.Record(stats.Event{
 			At:              ev.At,
 			Kind:            stats.Kind(ev.Kind),
@@ -133,6 +138,30 @@ func (a *App) runStatsWriter() {
 		if err != nil {
 			slog.Warn("record break stats", "err", err, "kind", ev.Kind)
 		}
+	}
+	for {
+		select {
+		case ev, ok := <-a.statsQueue:
+			if !ok {
+				return
+			}
+			record(ev)
+		case done := <-a.statsFlush:
+			for {
+				select {
+				case ev, ok := <-a.statsQueue:
+					if !ok {
+						close(done)
+						return
+					}
+					record(ev)
+				default:
+					close(done)
+					goto next
+				}
+			}
+		}
+	next:
 	}
 }
 
@@ -219,10 +248,23 @@ func (a *App) SaveConfig(c config.Config) (config.Config, error) {
 func (a *App) GetSnapshot() SnapshotPayload { return a.snapshotPayload() }
 
 // GetStatsHistory returns persisted daily aggregates for the last `days`
-// local calendar days, oldest first, zero-filled for quiet days.
+// local calendar days, oldest first, zero-filled for quiet days. Any stats
+// events queued by the scheduler are flushed first so the caller sees the
+// effect of breaks that just fired.
 func (a *App) GetStatsHistory(days int) []stats.Day {
 	if a.stats == nil {
 		return nil
+	}
+	if a.statsFlush != nil && a.ctx != nil {
+		done := make(chan struct{})
+		select {
+		case a.statsFlush <- done:
+			select {
+			case <-done:
+			case <-a.ctx.Done():
+			}
+		case <-a.ctx.Done():
+		}
 	}
 	return a.stats.History(days)
 }

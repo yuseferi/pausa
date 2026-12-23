@@ -41,6 +41,8 @@ const _state = reactive({
   ui: {
     preferencesOpen: false,
   },
+  // Persisted daily break aggregates (oldest → newest) for the history view.
+  statsHistory: [],
   notification: null, // {kind: 'short'|'long', secondsUntil} when scheduler:event fires EventNotify
 })
 
@@ -52,6 +54,7 @@ export const isAutoPaused = computed(() => _state.snapshot.phase === 'auto_pause
 export const isAnyPaused  = computed(() => isPaused.value || isAutoPaused.value)
 export const pauseReason  = computed(() => _state.snapshot.pauseReason || '')
 export const autoPauseReason = computed(() => _state.snapshot.autoPauseReason || '')
+export const statsHistory = computed(() => _state.statsHistory || [])
 // pauseDetail falls back to the typed reason when the platform busy source
 // did not supply a free-form label (e.g. "in a meeting").
 export const pauseDetail = computed(() => {
@@ -94,14 +97,16 @@ export async function init() {
   if (window.__pausaInited) return
   window.__pausaInited = true
 
-  const [config, snapshot, firstLaunch, capabilities] = await Promise.all([
+  const [config, snapshot, firstLaunch, capabilities, history] = await Promise.all([
     api.getConfig(),
     api.getSnapshot(),
     api.isFirstLaunch(),
     api.getCapabilities(),
+    api.getStatsHistory(365),
   ])
   if (config) _state.config = config
   if (capabilities) _state.capabilities = { ..._state.capabilities, ...capabilities }
+  if (Array.isArray(history)) _state.statsHistory = history
   applySnapshot(snapshot)
   _state.firstLaunch = !!firstLaunch
   _state.ready = true
@@ -170,6 +175,20 @@ function onSchedulerEvent(ev) {
       _state.notification = null
       break
   }
+
+  // A break outcome changes persisted history; refresh it in the background.
+  if (ev.kind === 'breakEnd' || ev.kind === 'skipped' || ev.kind === 'postponed' || ev.kind === 'natural') {
+    void loadStatsHistory()
+  }
+}
+
+// loadStatsHistory fetches the persisted daily aggregates. The backend
+// flushes any queued stats events before reading, so the result includes the
+// break event that triggered this refresh.
+export async function loadStatsHistory() {
+  const history = await api.getStatsHistory(365)
+  if (Array.isArray(history)) _state.statsHistory = history
+  return history
 }
 
 export async function saveConfig(cfg) {

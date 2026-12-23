@@ -31,6 +31,7 @@ vi.mock('../lib/store', async () => {
     autoPauseReason,
     pauseDetail,
     pauseReasonText,
+    statsHistory: ref([]),
     ui: { openPreferences: vi.fn() },
     api: { takeBreakNow: vi.fn(), pauseBreaks: vi.fn(), resumeBreaks: vi.fn(), resetBreaks: vi.fn() },
   }

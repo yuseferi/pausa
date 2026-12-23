@@ -3,9 +3,10 @@
 // progress toward the next long break, today's stats, and primary controls.
 
 import { computed, toRef } from 'vue'
-import { state, isPaused, isAutoPaused, isAnyPaused, pauseReason, pauseDetail, pauseReasonText, ui, api } from '../lib/store'
+import { state, isPaused, isAutoPaused, isAnyPaused, pauseReason, pauseDetail, pauseReasonText, statsHistory, ui, api } from '../lib/store'
 import { useCountdown, formatHMS } from '../composables/useCountdown'
 import StatsRow from '../components/StatsRow.vue'
+import StatsHistory from '../components/StatsHistory.vue'
 import LongBreakProgress from '../components/LongBreakProgress.vue'
 
 const target = toRef(() => state.snapshot.nextBreakAt)
@@ -98,6 +99,8 @@ const statusLabel = computed(() => {
       </button>
     </div>
 
+    <StatsHistory :history="statsHistory" />
+
     <StatsRow :stats="state.snapshot.stats" />
   </div>
 </template>
@@ -107,6 +110,7 @@ const statusLabel = computed(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   padding: 0 24px 24px;
   gap: 18px;
   background: var(--bg);
