@@ -180,6 +180,7 @@ type actorState struct {
 	// entered PhaseAutoPaused; on resume we re-arm with this remaining time
 	// rather than the full interval.
 	pausedRemaining time.Duration
+	pauseReason     PauseReason
 	autoPauseReason string
 	// pausedByIdle marks an auto-pause caused by user idleness (as opposed
 	// to a busy signal). pausedIdleFor is how long the user was already idle
@@ -320,6 +321,7 @@ func (c *cmdEndBreak) apply(s *Scheduler, st *actorState) {
 	s.advanceCounters(st, completed)
 	if st.manualPaused {
 		st.phase = PhasePaused
+		st.pauseReason = PauseReasonManual
 		s.publish(EventPaused, st)
 		return
 	}
@@ -388,6 +390,7 @@ func (*cmdPause) apply(s *Scheduler, st *actorState) {
 	// time so a future Resume restarts cleanly from a full interval.
 	clearAutoPause(st)
 	st.manualPaused = true
+	st.pauseReason = PauseReasonManual
 	s.stopAllTimers(st)
 	st.phase = PhasePaused
 	s.publish(EventPaused, st)
@@ -446,6 +449,7 @@ func (s *Scheduler) snapshot(st *actorState) Snapshot {
 		ShortsCompleted: st.shortsCompleted,
 		ShortsUntilLong: until,
 		Stats:           st.stats,
+		PauseReason:     st.pauseReason,
 		AutoPauseReason: st.autoPauseReason,
 	}
 }
@@ -579,6 +583,9 @@ func (s *Scheduler) onBreakFire(st *actorState) {
 func (s *Scheduler) startBreak(st *actorState, kind BreakKind) {
 	dur := s.breakDuration(kind)
 	st.phase = PhaseOnBreak
+	// While a break is on screen the scheduler is not paused; if we came
+	// from a manual pause, cmdEndBreak/naturalBreakEnd restores it.
+	st.pauseReason = PauseReasonNone
 	st.currentKind = kind
 	st.breakEndsAt = s.clk.Now().Add(dur)
 
@@ -642,6 +649,7 @@ func (s *Scheduler) naturalBreakEnd(st *actorState) {
 	s.advanceCounters(st, completed)
 	if st.manualPaused {
 		st.phase = PhasePaused
+		st.pauseReason = PauseReasonManual
 		s.publish(EventPaused, st)
 		return
 	}
@@ -699,6 +707,7 @@ func (s *Scheduler) stopAllTimers(st *actorState) {
 // leaves PhaseAutoPaused (or resets state) must call this so stale idle
 // credit can't leak into a later pause.
 func clearAutoPause(st *actorState) {
+	st.pauseReason = PauseReasonNone
 	st.autoPauseReason = ""
 	st.pausedRemaining = 0
 	st.pausedByIdle = false
@@ -740,6 +749,21 @@ func (s *Scheduler) onBusyPoll(st *actorState) {
 	}
 	slog.Debug("scheduler busy poll", "phase", st.phase, "busy", busy, "label", label)
 
+	// busyPauseReason maps the platform's free-form busy label onto typed
+	// pause reasons. Unknown labels fall back to the generic "busy" reason.
+	busyPauseReason := func(l string) PauseReason {
+		switch l {
+		case "in a meeting":
+			return PauseReasonMicrophone
+		case "media playing":
+			return PauseReasonMedia
+		case "in call · media":
+			return PauseReasonMicrophoneAndMedia
+		default:
+			return PauseReasonBusy
+		}
+	}
+
 	idleThreshold := s.cfg.Idle.IdleThreshold.AsDuration()
 
 	switch st.phase {
@@ -751,7 +775,7 @@ func (s *Scheduler) onBusyPoll(st *actorState) {
 		}
 		switch {
 		case s.cfg.Idle.PauseWhenBusy && busy:
-			s.enterAutoPause(st, label)
+			s.enterAutoPause(st, busyPauseReason(label), label)
 		case st.phase != PhaseOnBreak && s.cfg.Idle.PauseWhenIdle &&
 			s.idle.IdleFor() >= idleThreshold &&
 			(!s.cfg.Idle.MediaCountsAsActivity || !busy):
@@ -770,6 +794,7 @@ func (s *Scheduler) onBusyPoll(st *actorState) {
 					// re-pausing on the next poll.
 					st.pausedByIdle = false
 					st.pausedIdleFor = 0
+					st.pauseReason = busyPauseReason(label)
 					st.autoPauseReason = label
 					s.publish(EventAutoPaused, st)
 				} else {
@@ -781,6 +806,7 @@ func (s *Scheduler) onBusyPoll(st *actorState) {
 		} else if label != st.autoPauseReason {
 			// Reason changed (e.g. mic dropped but media still playing);
 			// update the visible label without resuming.
+			st.pauseReason = busyPauseReason(label)
 			st.autoPauseReason = label
 			s.publish(EventAutoPaused, st)
 		}
@@ -791,9 +817,9 @@ func (s *Scheduler) onBusyPoll(st *actorState) {
 
 // enterAutoPause transitions to PhaseAutoPaused, preserving the time
 // remaining on the current countdown so we can resume from where we left
-// off.
-func (s *Scheduler) enterAutoPause(st *actorState, reason string) {
-	slog.Info("entering auto-pause", "fromPhase", st.phase, "reason", reason)
+// off. reason is the typed cause; label is optional human-readable detail.
+func (s *Scheduler) enterAutoPause(st *actorState, reason PauseReason, label string) {
+	slog.Info("entering auto-pause", "fromPhase", st.phase, "reason", reason, "label", label)
 	switch st.phase {
 	case PhaseScheduled, PhaseNotifying:
 		remaining := st.nextAt.Sub(s.clk.Now())
@@ -821,10 +847,11 @@ func (s *Scheduler) enterAutoPause(st *actorState, reason string) {
 		return
 	}
 	s.stopAllTimers(st)
-	st.autoPauseReason = reason
+	st.pauseReason = reason
+	st.autoPauseReason = label
 	st.pausedAt = s.clk.Now()
 	st.phase = PhaseAutoPaused
-	slog.Info("auto-paused", "reason", reason, "remaining", st.pausedRemaining.Round(time.Second).String())
+	slog.Info("auto-paused", "reason", reason, "label", label, "remaining", st.pausedRemaining.Round(time.Second).String())
 	s.publish(EventAutoPaused, st)
 }
 
@@ -834,7 +861,7 @@ func (s *Scheduler) enterAutoPause(st *actorState, reason string) {
 func (s *Scheduler) enterIdlePause(st *actorState) {
 	st.pausedByIdle = true
 	st.pausedIdleFor = s.idle.IdleFor()
-	s.enterAutoPause(st, "away")
+	s.enterAutoPause(st, PauseReasonIdle, "away")
 }
 
 // exitAutoPause leaves PhaseAutoPaused. Idle-caused pauses that covered at

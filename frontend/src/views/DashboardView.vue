@@ -3,7 +3,7 @@
 // progress toward the next long break, today's stats, and primary controls.
 
 import { computed, toRef } from 'vue'
-import { state, isPaused, isAutoPaused, isAnyPaused, autoPauseReason, ui, api } from '../lib/store'
+import { state, isPaused, isAutoPaused, isAnyPaused, pauseReason, pauseDetail, pauseReasonText, ui, api } from '../lib/store'
 import { useCountdown, formatHMS } from '../composables/useCountdown'
 import StatsRow from '../components/StatsRow.vue'
 import LongBreakProgress from '../components/LongBreakProgress.vue'
@@ -15,16 +15,16 @@ const nextKindLabel = computed(() =>
   state.snapshot.nextKind === 'long' ? 'Long break' : 'Short break'
 )
 
+const isAway = computed(() => pauseReason.value === 'idle' || pauseDetail.value === 'away')
+
 const statusLabel = computed(() => {
   if (isAutoPaused.value) {
-    if (autoPauseReason.value === 'away') return 'Away — timer paused'
-    return 'Paused — ' + (autoPauseReason.value || 'busy')
+    if (isAway.value) return 'Away — timer paused'
+    return 'Paused — ' + (pauseDetail.value || 'busy')
   }
   if (isPaused.value) return 'Paused'
   return 'Up next'
 })
-
-const isAway = computed(() => isAutoPaused.value && autoPauseReason.value === 'away')
 </script>
 
 <template>
@@ -53,6 +53,11 @@ const isAway = computed(() => isAutoPaused.value && autoPauseReason.value === 'a
       <div class="next-break__sub">{{ nextKindLabel }}</div>
     </section>
 
+    <div v-if="isAnyPaused" class="pause-pill" role="status">
+      <span class="pause-pill__label">Paused because</span>
+      <span class="pause-pill__text">{{ pauseReasonText }}</span>
+    </div>
+
     <LongBreakProgress
       :completed="state.snapshot.shortsCompleted"
       :total="state.config?.schedule?.longEvery || 3"
@@ -68,7 +73,7 @@ const isAway = computed(() => isAutoPaused.value && autoPauseReason.value === 'a
         </template>
         <template v-else>
           Break timer is paused because Pausa detected
-          <strong>{{ autoPauseReason || 'busy activity' }}</strong>.
+          <strong>{{ pauseDetail || 'busy activity' }}</strong>.
           The countdown will resume automatically when you're free.
         </template>
       </div>
@@ -155,6 +160,29 @@ const isAway = computed(() => isAutoPaused.value && autoPauseReason.value === 'a
   color: var(--fg-muted);
 }
 .next-break--paused .next-break__time { color: var(--fg-faint); }
+
+.pause-pill {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning) 12%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--warning) 28%, var(--border));
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  text-align: center;
+}
+.pause-pill__label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--warning) 75%, var(--fg));
+  white-space: nowrap;
+}
+.pause-pill__text { color: var(--fg); }
 
 .actions {
   display: grid;

@@ -16,7 +16,10 @@ vi.mock('./api', () => ({
 }))
 
 import { api } from './api'
-import { state, onBreak, ui, init, saveConfig, completeWelcome } from './store'
+import {
+  state, onBreak, ui, init, saveConfig, completeWelcome,
+  isAnyPaused, pauseReason, pauseDetail, pauseReasonText,
+} from './store'
 
 const handlers = {}
 api.on.mockImplementation((event, handler) => {
@@ -90,6 +93,60 @@ describe('store', () => {
     handlers['scheduler:event']({ kind: 'breakEnd', snapshot: baseSnapshot })
     expect(onBreak.value).toBe(false)
     expect(state.break.secondsLeft).toBe(0)
+  })
+
+  it('exposes typed pause reasons and readable explanations', () => {
+    handlers['scheduler:event']({
+      kind: 'autoPaused',
+      snapshot: {
+        ...baseSnapshot,
+        phase: 'auto_paused',
+        pauseReason: 'microphone',
+        autoPauseReason: 'in a meeting',
+      },
+    })
+    expect(isAnyPaused.value).toBe(true)
+    expect(pauseReason.value).toBe('microphone')
+    expect(pauseDetail.value).toBe('in a meeting')
+    expect(pauseReasonText.value).toBe('your microphone is in use')
+
+    handlers['scheduler:event']({
+      kind: 'autoPaused',
+      snapshot: { ...baseSnapshot, phase: 'auto_paused', pauseReason: 'media', autoPauseReason: 'media playing' },
+    })
+    expect(pauseReason.value).toBe('media')
+    expect(pauseReasonText.value).toBe('media is playing')
+
+    handlers['scheduler:event']({
+      kind: 'autoPaused',
+      snapshot: { ...baseSnapshot, phase: 'auto_paused', pauseReason: 'idle', autoPauseReason: 'away' },
+    })
+    expect(pauseDetail.value).toBe('away')
+    expect(pauseReasonText.value).toBe("you've been away from the keyboard")
+
+    // Typed fallback when the platform busy source gives no detail label.
+    handlers['scheduler:event']({
+      kind: 'autoPaused',
+      snapshot: { ...baseSnapshot, phase: 'auto_paused', pauseReason: 'microphone', autoPauseReason: '' },
+    })
+    expect(pauseDetail.value).toBe('in a meeting')
+    expect(pauseReasonText.value).toBe('your microphone is in use')
+
+    handlers['scheduler:event']({
+      kind: 'paused',
+      snapshot: { ...baseSnapshot, phase: 'paused', pauseReason: 'manual', autoPauseReason: '' },
+    })
+    expect(isAnyPaused.value).toBe(true)
+    expect(pauseReason.value).toBe('manual')
+    expect(pauseReasonText.value).toBe('you paused the timer')
+
+    handlers['scheduler:event']({
+      kind: 'resumed',
+      snapshot: { ...baseSnapshot, pauseReason: '', autoPauseReason: '' },
+    })
+    expect(isAnyPaused.value).toBe(false)
+    expect(pauseReason.value).toBe('')
+    expect(pauseReasonText.value).toBe('Pausa detected activity')
   })
 
   it('opens and closes preferences', () => {

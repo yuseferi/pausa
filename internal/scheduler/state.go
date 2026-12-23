@@ -32,6 +32,22 @@ const (
 	BreakLong  BreakKind = "long"
 )
 
+// PauseReason is the typed reason breaks are currently paused. It lets the
+// UI and status bar explain the pause without parsing free-form labels.
+// AutoPauseReason carries the platform-specific detail (for example the
+// exact busy label) when a reason has sub-detail.
+type PauseReason string
+
+const (
+	PauseReasonNone               PauseReason = ""
+	PauseReasonManual             PauseReason = "manual"
+	PauseReasonIdle               PauseReason = "idle"
+	PauseReasonMicrophone         PauseReason = "microphone"
+	PauseReasonMedia              PauseReason = "media"
+	PauseReasonMicrophoneAndMedia PauseReason = "microphone_media"
+	PauseReasonBusy               PauseReason = "busy"
+)
+
 // Snapshot is an immutable view of the scheduler's current state, suitable
 // for sending to the UI. Time fields are absolute wall-clock instants.
 type Snapshot struct {
@@ -43,8 +59,12 @@ type Snapshot struct {
 	ShortsCompleted int       `json:"shortsCompleted"` // since last long break
 	ShortsUntilLong int       `json:"shortsUntilLong"` // remaining shorts before next long
 	Stats           Stats     `json:"stats"`
-	// AutoPauseReason is a human-readable label for why the scheduler is
-	// auto-paused (e.g. "in a meeting"). Empty when not auto-paused.
+	// PauseReason is the typed cause of a paused/auto-paused state; empty
+	// whenever the scheduler is not paused.
+	PauseReason PauseReason `json:"pauseReason,omitempty"`
+	// AutoPauseReason is the human-readable detail for an auto-pause
+	// (e.g. "in a meeting", "media playing", "away"). Empty when not
+	// auto-paused or when the busy source gives no label.
 	AutoPauseReason string `json:"autoPauseReason,omitempty"`
 }
 

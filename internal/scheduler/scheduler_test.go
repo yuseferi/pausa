@@ -318,6 +318,9 @@ func TestPauseEndsOngoingBreak(t *testing.T) {
 	if snap.Phase != PhasePaused {
 		t.Fatalf("phase=%s, want paused", snap.Phase)
 	}
+	if snap.PauseReason != PauseReasonManual {
+		t.Errorf("pauseReason=%q, want manual", snap.PauseReason)
+	}
 	// Advancing time while paused should produce no new events
 	h.clearEvents()
 	h.advance(60 * time.Second)
@@ -482,6 +485,9 @@ func TestBusySignalAutoPausesScheduledBreak(t *testing.T) {
 	if snap.AutoPauseReason != "in a meeting" {
 		t.Errorf("autoPauseReason=%q, want %q", snap.AutoPauseReason, "in a meeting")
 	}
+	if snap.PauseReason != PauseReasonMicrophone {
+		t.Errorf("pauseReason=%q, want microphone", snap.PauseReason)
+	}
 }
 
 func TestBusySignalDoesNotFireBreakWhilePaused(t *testing.T) {
@@ -532,6 +538,9 @@ func TestBusyClearedResumesWithRemainingTime(t *testing.T) {
 	if snap.Phase != PhaseScheduled {
 		t.Fatalf("phase=%s, want scheduled", snap.Phase)
 	}
+	if snap.PauseReason != PauseReasonNone || snap.AutoPauseReason != "" {
+		t.Errorf("after resume pauseReason=%q autoPauseReason=%q, want cleared", snap.PauseReason, snap.AutoPauseReason)
+	}
 	// The remaining time should be POSITIVE and SHORTER than a fresh
 	// full-interval (10s). We don't assert the exact value because it
 	// depends on FakeClock's batch-firing semantics relative to the
@@ -556,8 +565,8 @@ func TestManualPauseOverridesAutoPause(t *testing.T) {
 
 	h.sched.Pause()
 	h.drain()
-	if h.sched.Snapshot().Phase != PhasePaused {
-		t.Errorf("phase=%s, want paused (manual)", h.sched.Snapshot().Phase)
+	if snap := h.sched.Snapshot(); snap.Phase != PhasePaused || snap.PauseReason != PauseReasonManual {
+		t.Errorf("after manual pause phase=%s reason=%q, want paused/manual", snap.Phase, snap.PauseReason)
 	}
 
 	// Now clear busy; manual pause should remain — no auto-resume.
@@ -585,6 +594,9 @@ func TestTakeBreakNowOverridesAutoPause(t *testing.T) {
 	snap := h.sched.Snapshot()
 	if snap.Phase != PhaseOnBreak {
 		t.Errorf("phase=%s, want on_break", snap.Phase)
+	}
+	if snap.PauseReason != PauseReasonNone {
+		t.Errorf("pauseReason=%q, want empty while on break", snap.PauseReason)
 	}
 }
 
@@ -614,8 +626,12 @@ func TestConfigDisableBusyExitsAutoPause(t *testing.T) {
 	h.cfgCh <- h.cfg
 	h.drain()
 
-	if h.sched.Snapshot().Phase == PhaseAutoPaused {
+	snap := h.sched.Snapshot()
+	if snap.Phase == PhaseAutoPaused {
 		t.Errorf("still auto-paused after PauseWhenBusy disabled")
+	}
+	if snap.PauseReason != PauseReasonNone {
+		t.Errorf("pauseReason=%q, want cleared after config resume", snap.PauseReason)
 	}
 }
 
@@ -626,11 +642,55 @@ func TestBusyReasonChangeUpdatesLabel(t *testing.T) {
 	if got := h.sched.Snapshot().AutoPauseReason; got != "in a meeting" {
 		t.Fatalf("initial label=%q", got)
 	}
+	if got := h.sched.Snapshot().PauseReason; got != PauseReasonMicrophone {
+		t.Fatalf("initial pauseReason=%q, want microphone", got)
+	}
 
 	h.busy.set(true, "media playing")
 	h.advance(BusyPollInterval + time.Second)
-	if got := h.sched.Snapshot().AutoPauseReason; got != "media playing" {
-		t.Errorf("after change, label=%q, want media playing", got)
+	snap := h.sched.Snapshot()
+	if snap.AutoPauseReason != "media playing" {
+		t.Errorf("after change, label=%q, want media playing", snap.AutoPauseReason)
+	}
+	if snap.PauseReason != PauseReasonMedia {
+		t.Errorf("after change, pauseReason=%q, want media", snap.PauseReason)
+	}
+
+	h.busy.set(true, "in call · media")
+	h.advance(BusyPollInterval + time.Second)
+	if got := h.sched.Snapshot().PauseReason; got != PauseReasonMicrophoneAndMedia {
+		t.Errorf("after combined change, pauseReason=%q, want microphone_media", got)
+	}
+}
+
+func TestTypedPauseReasonForUnknownBusyLabelFallsBackToBusy(t *testing.T) {
+	h := newHarness(t)
+	h.busy.set(true, "screen sharing")
+	h.advance(BusyPollInterval + time.Second)
+	snap := h.sched.Snapshot()
+	if snap.PauseReason != PauseReasonBusy {
+		t.Errorf("pauseReason=%q, want busy", snap.PauseReason)
+	}
+	if snap.AutoPauseReason != "screen sharing" {
+		t.Errorf("autoPauseReason=%q, want screen sharing", snap.AutoPauseReason)
+	}
+}
+
+func TestManualPauseClearsAndReplacesAutoPauseReason(t *testing.T) {
+	h := newHarness(t)
+	h.busy.set(true, "media playing")
+	h.advance(BusyPollInterval + time.Second)
+	if got := h.sched.Snapshot().PauseReason; got != PauseReasonMedia {
+		t.Fatalf("setup pauseReason=%q, want media", got)
+	}
+	h.sched.Pause()
+	h.drain()
+	snap := h.sched.Snapshot()
+	if snap.PauseReason != PauseReasonManual {
+		t.Errorf("pauseReason=%q, want manual", snap.PauseReason)
+	}
+	if snap.AutoPauseReason != "" {
+		t.Errorf("autoPauseReason=%q, want cleared on manual pause", snap.AutoPauseReason)
 	}
 }
 
@@ -703,6 +763,9 @@ func TestIdlePausesCountdown(t *testing.T) {
 	}
 	if snap.AutoPauseReason != "away" {
 		t.Errorf("autoPauseReason=%q, want %q", snap.AutoPauseReason, "away")
+	}
+	if snap.PauseReason != PauseReasonIdle {
+		t.Errorf("pauseReason=%q, want idle", snap.PauseReason)
 	}
 }
 
@@ -821,6 +884,9 @@ func TestIdlePauseConvertsToBusyPause(t *testing.T) {
 	}
 	if snap.AutoPauseReason != "in a meeting" {
 		t.Errorf("reason=%q, want converted busy label", snap.AutoPauseReason)
+	}
+	if snap.PauseReason != PauseReasonMicrophone {
+		t.Errorf("pauseReason=%q, want microphone after conversion", snap.PauseReason)
 	}
 	if h.hasKind(EventAutoResume) {
 		t.Errorf("resumed mid-conversion: %v", h.kinds())
@@ -958,6 +1024,9 @@ func TestResetClearsAutoPauseState(t *testing.T) {
 	snap := h.sched.Snapshot()
 	if snap.AutoPauseReason != "" {
 		t.Errorf("AutoPauseReason=%q, want empty after reset", snap.AutoPauseReason)
+	}
+	if snap.PauseReason != PauseReasonNone {
+		t.Errorf("PauseReason=%q, want empty after reset", snap.PauseReason)
 	}
 	if snap.Phase != PhaseScheduled {
 		t.Errorf("phase=%s, want scheduled after reset", snap.Phase)

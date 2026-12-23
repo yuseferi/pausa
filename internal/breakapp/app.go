@@ -385,15 +385,12 @@ func (a *App) updateStatusBar(snap scheduler.Snapshot) {
 	switch snap.Phase {
 	case scheduler.PhasePaused:
 		status.SetBuiltinIcon(platform.StatusIconPaused)
-		status.UpdateItem(tagNextBreak, "Breaks paused")
+		status.UpdateItem(tagNextBreak, "Breaks paused — manual")
 		status.SetItemHidden(tagPause, true)
 		status.SetItemHidden(tagResume, false)
 	case scheduler.PhaseAutoPaused:
-		label := snap.AutoPauseReason
-		if label == "" {
-			label = "busy"
-		}
-		if label == "away" {
+		label := pauseDetail(snap)
+		if snap.PauseReason == scheduler.PauseReasonIdle || label == "away" {
 			// Idle-away gets its own icon and wording so users can tell
 			// "you walked away" apart from "meeting / media playing".
 			// Media playback always reports as busy, never as away.
@@ -436,6 +433,29 @@ func (a *App) updateStatusBar(snap scheduler.Snapshot) {
 	if title != a.lastBarTitle {
 		status.SetTitle(title)
 		a.lastBarTitle = title
+	}
+}
+
+// pauseDetail returns the most specific human-readable auto-pause label
+// available: the busy source's free-form label when present, otherwise a
+// fallback derived from the typed PauseReason.
+func pauseDetail(snap scheduler.Snapshot) string {
+	if snap.AutoPauseReason != "" {
+		return snap.AutoPauseReason
+	}
+	switch snap.PauseReason {
+	case scheduler.PauseReasonMicrophone:
+		return "in a meeting"
+	case scheduler.PauseReasonMedia:
+		return "media playing"
+	case scheduler.PauseReasonMicrophoneAndMedia:
+		return "in call · media"
+	case scheduler.PauseReasonIdle:
+		return "away"
+	case scheduler.PauseReasonManual:
+		return "manual"
+	default:
+		return "busy"
 	}
 }
 

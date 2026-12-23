@@ -29,6 +29,8 @@ const _state = reactive({
     shortsCompleted: 0,
     shortsUntilLong: 0,
     stats: { breaksTaken: 0, breaksSkipped: 0, breaksPostponed: 0, naturalBreaks: 0 },
+    pauseReason: '',
+    autoPauseReason: '',
   },
   // Live break info populated from EventBreakStart
   break: {
@@ -48,7 +50,36 @@ export const onBreak     = computed(() => _state.snapshot.phase === 'on_break')
 export const isPaused    = computed(() => _state.snapshot.phase === 'paused')
 export const isAutoPaused = computed(() => _state.snapshot.phase === 'auto_paused')
 export const isAnyPaused  = computed(() => isPaused.value || isAutoPaused.value)
+export const pauseReason  = computed(() => _state.snapshot.pauseReason || '')
 export const autoPauseReason = computed(() => _state.snapshot.autoPauseReason || '')
+// pauseDetail falls back to the typed reason when the platform busy source
+// did not supply a free-form label (e.g. "in a meeting").
+export const pauseDetail = computed(() => {
+  if (autoPauseReason.value) return autoPauseReason.value
+  switch (pauseReason.value) {
+    case 'microphone': return 'in a meeting'
+    case 'media': return 'media playing'
+    case 'microphone_media': return 'in call · media'
+    case 'idle': return 'away'
+    case 'busy': return 'busy'
+    default: return ''
+  }
+})
+// pauseReasonText is a short phrase completing "Paused because …".
+export const pauseReasonText = computed(() => {
+  if (isPaused.value) return 'you paused the timer'
+  switch (pauseReason.value) {
+    case 'idle': return "you've been away from the keyboard"
+    case 'microphone': return 'your microphone is in use'
+    case 'media': return 'media is playing'
+    case 'microphone_media': return "you're in a call and media is playing"
+    case 'busy': return autoPauseReason.value ? `you're busy (${autoPauseReason.value})` : "you're busy"
+    default:
+      if (autoPauseReason.value === 'away') return "you've been away from the keyboard"
+      if (autoPauseReason.value) return autoPauseReason.value
+      return 'Pausa detected activity'
+  }
+})
 export const themeMode = computed(() => {
   const t = _state.config?.display?.theme || 'system'
   if (t !== 'system') return t
