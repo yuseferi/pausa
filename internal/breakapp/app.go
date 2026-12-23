@@ -332,6 +332,25 @@ func (a *App) ResetBreaks() { a.sched.Reset() }
 // GetVersion returns the built-in application version.
 func (a *App) GetVersion() string { return version.Version }
 
+// GetDetectionHealth returns per-signal busy-detection status from the most
+// recent sample. Platforms without busy detection return an empty result,
+// and the preferences UI hides the panel via capability flags.
+func (a *App) GetDetectionHealth() platform.DetectionHealth {
+	if a.busy == nil {
+		return platform.DetectionHealth{}
+	}
+	return a.busy.DetectionHealth()
+}
+
+// RefreshDetection forces a fresh detection sample (the preferences "Test
+// detection" action) and returns the updated per-signal status.
+func (a *App) RefreshDetection() platform.DetectionHealth {
+	if a.busy == nil {
+		return platform.DetectionHealth{}
+	}
+	return a.busy.RefreshDetection()
+}
+
 // GetCapabilities reports what the host platform supports. The preferences UI
 // uses it to hide controls that would be no-ops — without this, Windows and
 // Linux users see "Show in Dock" and "Show countdown in menu bar" switches

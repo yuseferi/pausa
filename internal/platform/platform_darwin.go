@@ -57,9 +57,42 @@ func (b darwinStatusBar) SetItemHidden(tag MenuTag, hidden bool) {
 
 func (b darwinStatusBar) Teardown() { b.inner.Teardown() }
 
+// darwinBusySource adapts *macos.BusySource to platform.BusySource and maps
+// its health types onto the platform-facing diagnostics shape.
+type darwinBusySource struct{ inner *macos.BusySource }
+
+func (b darwinBusySource) BusyState() (string, bool) { return b.inner.BusyState() }
+func (b darwinBusySource) Close()                    { b.inner.Close() }
+
+func (b darwinBusySource) DetectionHealth() DetectionHealth {
+	return convertDetectionHealth(b.inner.Health())
+}
+
+func (b darwinBusySource) RefreshDetection() DetectionHealth {
+	return convertDetectionHealth(b.inner.SampleNow())
+}
+
+func convertDetectionHealth(h macos.BusyHealth) DetectionHealth {
+	out := DetectionHealth{
+		SampledAt: h.SampledAt,
+		Busy:      h.Busy,
+		Reason:    h.Reason,
+		Signals:   make([]DetectionSignal, 0, len(h.Signals)),
+	}
+	for _, s := range h.Signals {
+		out.Signals = append(out.Signals, DetectionSignal{
+			ID:     s.ID,
+			Label:  s.Label,
+			State:  DetectionState(s.State),
+			Detail: s.Detail,
+		})
+	}
+	return out
+}
+
 // Compile-time guarantees for the remaining platform interfaces.
 var (
-	_ BusySource = (*macos.BusySource)(nil)
+	_ BusySource = darwinBusySource{}
 	_ IdleSource = macos.IdleSource{}
 )
 
@@ -129,7 +162,9 @@ func UpdateOverlayTimer(timer string) { macos.UpdateOverlayTimer(timer) }
 func CloseOverlays() { macos.CloseOverlays() }
 
 // NewBusySource returns the macOS busy detector and starts its sampler.
-func NewBusySource() BusySource { return macos.NewBusySource() }
+func NewBusySource() BusySource {
+	return darwinBusySource{inner: macos.NewBusySource()}
+}
 
 // NewIdleSource returns the macOS idle probe.
 func NewIdleSource() IdleSource { return macos.IdleSource{} }

@@ -44,6 +44,7 @@ vi.mock('../lib/store', () => {
 vi.mock('../components/preferences/SectionSchedule.vue', () => ({ default: { name: 'SectionSchedule', template: '<div />' } }))
 vi.mock('../components/preferences/SectionWorkingHours.vue', () => ({ default: { name: 'SectionWorkingHours', template: '<div />' } }))
 vi.mock('../components/preferences/SectionIdle.vue', () => ({ default: { name: 'SectionIdle', template: '<div />' } }))
+vi.mock('../components/preferences/SectionDetectionHealth.vue', () => ({ default: { name: 'SectionDetectionHealth', template: '<div />' } }))
 vi.mock('../components/preferences/SectionNotifications.vue', () => ({ default: { name: 'SectionNotifications', template: '<div />' } }))
 vi.mock('../components/preferences/SectionDisplay.vue', () => ({ default: { name: 'SectionDisplay', template: '<div />' } }))
 vi.mock('../components/preferences/SectionGeneral.vue', () => ({ default: { name: 'SectionGeneral', template: '<div />' } }))

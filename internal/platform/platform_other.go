@@ -91,8 +91,10 @@ func CloseOverlays() {}
 
 type nopBusy struct{}
 
-func (nopBusy) BusyState() (string, bool) { return "", false }
-func (nopBusy) Close()                    {}
+func (nopBusy) BusyState() (string, bool)         { return "", false }
+func (nopBusy) DetectionHealth() DetectionHealth  { return DetectionHealth{} }
+func (nopBusy) RefreshDetection() DetectionHealth { return DetectionHealth{} }
+func (nopBusy) Close()                            {}
 
 // NewBusySource returns a source that never reports busy.
 func NewBusySource() BusySource { return nopBusy{} }

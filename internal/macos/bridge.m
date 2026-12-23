@@ -648,14 +648,14 @@ static void loadMediaRemoteIfNeeded(void) {
     });
 }
 
-int pausa_busy_now_playing_active(void) {
+int pausa_busy_now_playing_status(void) {
     loadMediaRemoteIfNeeded();
-    if (gMRLoadFailed || gMRGetNowPlaying == NULL) return 0;
+    if (gMRLoadFailed || gMRGetNowPlaying == NULL) return -1;
 
     // The MediaRemote API is asynchronous: we ask it on a background queue
     // and the framework calls our block back. We bridge it to a synchronous
     // result via a semaphore with a short timeout so the caller (Go's
-    // scheduler tick) doesn't block more than ~50ms.
+    // scheduler tick) doesn't block more than ~100ms.
     __block BOOL result = NO;
     dispatch_semaphore_t sem = dispatch_semaphore_create(0);
     @try {
@@ -667,14 +667,18 @@ int pausa_busy_now_playing_active(void) {
         // 100ms is generous; in practice MediaRemote replies in <5ms.
         dispatch_time_t timeout = dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC);
         if (dispatch_semaphore_wait(sem, timeout) != 0) {
-            // Timed out — assume not playing rather than block forever.
-            return 0;
+            // Timed out — surface as unavailable rather than "not playing".
+            return -1;
         }
         return result ? 1 : 0;
     } @catch (NSException *e) {
         NSLog(@"pausa: now_playing exception: %@", e);
-        return 0;
+        return -1;
     }
+}
+
+int pausa_busy_now_playing_active(void) {
+    return pausa_busy_now_playing_status() == 1 ? 1 : 0;
 }
 
 // Windows --------------------------------------------------------------------

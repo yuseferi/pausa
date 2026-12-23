@@ -98,11 +98,42 @@ type StatusBar interface {
 	Teardown()
 }
 
+// DetectionState describes one busy-detection signal's latest reading.
+type DetectionState string
+
+const (
+	DetectionIdle        DetectionState = "idle"
+	DetectionActive      DetectionState = "active"
+	DetectionUnavailable DetectionState = "unavailable"
+)
+
+// DetectionSignal is one busy-detection source (microphone, Now Playing,
+// browser tab) with its latest state and diagnostic detail.
+type DetectionSignal struct {
+	ID     string         `json:"id"`
+	Label  string         `json:"label"`
+	State  DetectionState `json:"state"`
+	Detail string         `json:"detail,omitempty"`
+}
+
+// DetectionHealth is a snapshot of the busy-detection pipeline for the
+// preferences diagnostics panel.
+type DetectionHealth struct {
+	SampledAt time.Time         `json:"sampledAt"`
+	Busy      bool              `json:"busy"`
+	Reason    string            `json:"reason,omitempty"`
+	Signals   []DetectionSignal `json:"signals"`
+}
+
 // BusySource reports whether the user is currently "busy" — in a meeting,
 // playing a video, etc. — so the scheduler can pause instead of interrupting.
 // It is polled every scheduler.BusyPollInterval, so BusyState must be cheap.
+// DetectionHealth exposes the latest per-signal diagnostics, and
+// RefreshDetection forces a fresh sample for the "Test detection" action.
 type BusySource interface {
 	BusyState() (label string, busy bool)
+	DetectionHealth() DetectionHealth
+	RefreshDetection() DetectionHealth
 	Close()
 }
 

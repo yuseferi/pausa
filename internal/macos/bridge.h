@@ -109,6 +109,11 @@ int pausa_busy_microphone_active(void);
 // or changes the API. Returns 0 if nothing is playing or detection failed.
 int pausa_busy_now_playing_active(void);
 
+// Like pausa_busy_now_playing_active, but distinguishes "not playing" (0)
+// from "detector unavailable or timed out" (-1), so diagnostics can surface
+// the degraded state instead of a silent false.
+int pausa_busy_now_playing_status(void);
+
 // Returns 1 if the system's default audio output device is currently being
 // used by some process. This acts as a fallback for browsers/apps that do
 // not publish to the macOS Now Playing API. On its own this can be noisy

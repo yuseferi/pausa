@@ -9,6 +9,7 @@ import "C"
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/url"
 	"os/exec"
@@ -52,6 +53,31 @@ func (s BusyState) String() string {
 	return ""
 }
 
+// BusySignalState describes one detector's latest reading for diagnostics.
+type BusySignalState string
+
+const (
+	BusySignalIdle        BusySignalState = "idle"
+	BusySignalActive      BusySignalState = "active"
+	BusySignalUnavailable BusySignalState = "unavailable"
+)
+
+// BusySignal is one detection source's latest status.
+type BusySignal struct {
+	ID     string          `json:"id"`
+	Label  string          `json:"label"`
+	State  BusySignalState `json:"state"`
+	Detail string          `json:"detail,omitempty"`
+}
+
+// BusyHealth is a snapshot of the busy-detection pipeline for diagnostics.
+type BusyHealth struct {
+	SampledAt time.Time    `json:"sampledAt"`
+	Busy      bool         `json:"busy"`
+	Reason    string       `json:"reason,omitempty"`
+	Signals   []BusySignal `json:"signals"`
+}
+
 // BusySource implements scheduler.BusySource by polling a few macOS-native
 // signals:
 //  1. microphone in use (strong meeting/call signal)
@@ -69,8 +95,10 @@ type BusySource struct {
 	// cached reading served to BusyState(). Updated by the sampler
 	// goroutine so the expensive native/AppleScript detection never runs on
 	// a caller's goroutine (notably the scheduler actor).
-	cachedLabel string
-	cachedBusy  bool
+	cachedLabel     string
+	cachedBusy      bool
+	cachedSignals   []BusySignal
+	cachedSampledAt time.Time
 
 	// change-only logging latch
 	havePrev    bool
@@ -79,6 +107,14 @@ type BusySource struct {
 	prevBrowser bool
 	prevReason  string
 	prevSince   time.Time
+	// Diagnostic availability latches so degraded sources are logged on
+	// transition instead of every 2s.
+	prevNowPlayingUnavailable bool
+	prevBrowserErr            string
+
+	// sampleMu serializes sample() so a manual "Test detection" refresh
+	// cannot interleave with the background sampler.
+	sampleMu sync.Mutex
 
 	// Background sampler lifecycle.
 	startOnce sync.Once
@@ -148,17 +184,90 @@ func (b *BusySource) BusyState() (string, bool) {
 	return b.cachedLabel, b.cachedBusy
 }
 
+// Health returns the most recent per-signal diagnostics without sampling
+// again. Cheap and safe to call from any goroutine.
+func (b *BusySource) Health() BusyHealth {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	signals := make([]BusySignal, len(b.cachedSignals))
+	copy(signals, b.cachedSignals)
+	return BusyHealth{
+		SampledAt: b.cachedSampledAt,
+		Busy:      b.cachedBusy,
+		Reason:    b.cachedLabel,
+		Signals:   signals,
+	}
+}
+
+// SampleNow forces an immediate detection pass (used by the preferences
+// "Test detection" action) and returns its diagnostics.
+func (b *BusySource) SampleNow() BusyHealth {
+	b.sample()
+	return b.Health()
+}
+
 // sample performs one detection pass and refreshes the cached reading.
 func (b *BusySource) sample() {
+	b.sampleMu.Lock()
+	defer b.sampleMu.Unlock()
+
 	// Native detectors.
 	mic := C.pausa_busy_microphone_active() != 0
-	nowPlaying := C.pausa_busy_now_playing_active() != 0
+	npStatus := int(C.pausa_busy_now_playing_status())
+	nowPlaying := npStatus == 1
 
 	// Browser heuristic: catches muted YouTube / Meet tabs when the browser is
 	// the frontmost app. This is intentionally conservative — we don't inspect
 	// background tabs for privacy and reliability reasons.
-	browserMedia, browserURL := frontmostBrowserMediaCandidate()
-	browserHost := hostOnly(browserURL)
+	probe := frontmostBrowserProbe()
+	browserMedia := probe.Media
+	browserHost := probe.Host
+
+	micSignal := BusySignal{
+		ID:     "microphone",
+		Label:  "Microphone",
+		State:  BusySignalIdle,
+		Detail: "No input device in use",
+	}
+	if mic {
+		micSignal.State = BusySignalActive
+		micSignal.Detail = "Input device in use (call, meeting, or dictation)"
+	}
+
+	npSignal := BusySignal{
+		ID:     "now_playing",
+		Label:  "Now Playing",
+		State:  BusySignalIdle,
+		Detail: "Nothing playing",
+	}
+	switch {
+	case npStatus == 1:
+		npSignal.State = BusySignalActive
+		npSignal.Detail = "Media is playing"
+	case npStatus < 0:
+		npSignal.State = BusySignalUnavailable
+		npSignal.Detail = "MediaRemote unavailable or timed out"
+	}
+
+	browserSignal := BusySignal{
+		ID:    "browser",
+		Label: "Browser tab",
+		State: BusySignalIdle,
+	}
+	switch {
+	case probe.Err != "":
+		browserSignal.State = BusySignalUnavailable
+		browserSignal.Detail = probe.Err
+	case !probe.Supported:
+		browserSignal.Detail = "Frontmost app is not a supported browser"
+	case probe.Media:
+		browserSignal.State = BusySignalActive
+		browserSignal.Detail = strings.TrimSpace(probe.Browser + " · " + browserHost)
+	case probe.URL != "":
+		browserSignal.Detail = strings.TrimSpace(probe.Browser + " · no video or meeting page")
+	default:
+		browserSignal.Detail = probe.Browser + " · no active window"
+	}
 
 	media := nowPlaying || browserMedia
 
@@ -175,16 +284,52 @@ func (b *BusySource) sample() {
 	slog.Debug("busy poll",
 		"mic", mic,
 		"nowPlaying", nowPlaying,
+		"nowPlayingStatus", npStatus,
 		"browserMedia", browserMedia,
 		"browserHost", browserHost,
+		"browserErr", probe.Err,
 		"combined", reason)
 
 	b.logChange(mic, nowPlaying, browserMedia, reason, browserHost)
+	b.logNowPlayingAvailability(npStatus >= 0)
+	b.logBrowserProbe(probe.Err)
 
 	b.mu.Lock()
 	b.cachedLabel = reason
 	b.cachedBusy = state.IsBusy()
+	b.cachedSignals = []BusySignal{micSignal, npSignal, browserSignal}
+	b.cachedSampledAt = time.Now()
 	b.mu.Unlock()
+}
+
+// logNowPlayingAvailability warns once when MediaRemote becomes unavailable
+// and logs recovery, rather than spamming every sample.
+func (b *BusySource) logNowPlayingAvailability(ok bool) {
+	b.mu.Lock()
+	wasUnavailable := b.prevNowPlayingUnavailable
+	b.prevNowPlayingUnavailable = !ok
+	b.mu.Unlock()
+	switch {
+	case !ok && !wasUnavailable:
+		slog.Warn("now playing detection unavailable", "detail", "MediaRemote unavailable or timed out")
+	case ok && wasUnavailable:
+		slog.Info("now playing detection recovered")
+	}
+}
+
+// logBrowserProbe logs osascript failures/timeouts on transition and clears
+// the warning when the browser lookup works again.
+func (b *BusySource) logBrowserProbe(errMsg string) {
+	b.mu.Lock()
+	prev := b.prevBrowserErr
+	b.prevBrowserErr = errMsg
+	b.mu.Unlock()
+	switch {
+	case errMsg != "" && errMsg != prev:
+		slog.Warn("browser detection unavailable", "detail", errMsg)
+	case errMsg == "" && prev != "":
+		slog.Info("browser detection recovered")
+	}
 }
 
 func (b *BusySource) logChange(mic, nowPlaying, browserMedia bool, reason, browserHost string) {
@@ -226,31 +371,54 @@ func (b *BusySource) logChange(mic, nowPlaying, browserMedia bool, reason, brows
 	}
 }
 
-// frontmostBrowserMediaCandidate returns (true, url) if the frontmost app is
-// a supported browser and its active tab URL looks like a video/meeting page.
-// This is deliberately conservative and frontmost-only.
-func frontmostBrowserMediaCandidate() (bool, string) {
+// browserProbe is the result of probing the frontmost browser's active tab.
+type browserProbe struct {
+	Media     bool
+	URL       string
+	Host      string
+	Browser   string
+	Supported bool
+	// Err is non-empty when the probe itself failed (for example osascript
+	// timed out); callers surface this as an unavailable signal rather than
+	// silently reporting "not busy".
+	Err string
+}
+
+// frontmostBrowserProbe probes the frontmost browser's active tab URL for a
+// known video/meeting page. Unknown frontmost apps are an idle, supported
+// result (nothing to inspect). osascript failures/timeouts are returned as
+// probe.Err so the caller can report the browser signal as unavailable.
+func frontmostBrowserProbe() browserProbe {
 	front := FrontmostApp()
+	var app, script string
 	switch front {
 	case "com.google.Chrome", "Google Chrome":
-		url := activeChromeLikeURL("Google Chrome")
-		return mediaURL(url), url
+		app, script = "Google Chrome", chromeLikeURLScript("Google Chrome")
 	case "company.thebrowser.Browser", "Arc":
-		url := activeChromeLikeURL("Arc")
-		return mediaURL(url), url
+		app, script = "Arc", chromeLikeURLScript("Arc")
 	case "com.apple.Safari", "Safari":
-		url := activeSafariURL()
-		return mediaURL(url), url
+		app, script = "Safari", safariURLScript()
 	case "com.brave.Browser", "Brave Browser":
-		url := activeChromeLikeURL("Brave Browser")
-		return mediaURL(url), url
+		app, script = "Brave Browser", chromeLikeURLScript("Brave Browser")
 	default:
-		return false, ""
+		return browserProbe{}
+	}
+
+	raw, err := runAppleScript(script)
+	if err != nil {
+		return browserProbe{Browser: app, Supported: true, Err: err.Error()}
+	}
+	return browserProbe{
+		Media:     mediaURL(raw),
+		URL:       raw,
+		Host:      hostOnly(raw),
+		Browser:   app,
+		Supported: true,
 	}
 }
 
-func activeChromeLikeURL(app string) string {
-	script := `tell application "` + app + `"
+func chromeLikeURLScript(app string) string {
+	return `tell application "` + app + `"
     if not (exists front window) then return ""
     try
         return URL of active tab of front window
@@ -258,11 +426,10 @@ func activeChromeLikeURL(app string) string {
         return ""
     end try
 end tell`
-	return runAppleScript(script)
 }
 
-func activeSafariURL() string {
-	script := `tell application "Safari"
+func safariURLScript() string {
+	return `tell application "Safari"
     if not (exists front window) then return ""
     try
         return URL of current tab of front window
@@ -270,18 +437,20 @@ func activeSafariURL() string {
         return ""
     end try
 end tell`
-	return runAppleScript(script)
 }
 
-func runAppleScript(script string) string {
+func runAppleScript(script string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "osascript", "-e", script)
 	out, err := cmd.Output()
 	if err != nil {
-		return ""
+		if ctx.Err() == context.DeadlineExceeded {
+			return "", fmt.Errorf("osascript timed out after 500ms")
+		}
+		return "", fmt.Errorf("osascript failed: %w", err)
 	}
-	return strings.TrimSpace(string(out))
+	return strings.TrimSpace(string(out)), nil
 }
 
 func mediaURL(raw string) bool {

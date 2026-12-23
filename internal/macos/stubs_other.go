@@ -63,9 +63,23 @@ func (s BusyState) IsBusy() bool        { return false }
 func (s BusyState) Has(k BusyKind) bool { return false }
 func (s BusyState) String() string      { return "" }
 
+type BusyHealth struct {
+	SampledAt time.Time
+	Busy      bool
+	Reason    string
+	Signals   []struct {
+		ID     string
+		Label  string
+		State  string
+		Detail string
+	}
+}
+
 type BusySource struct{}
 
 func (BusySource) BusyState() (string, bool) { return "", false }
+func (BusySource) Health() BusyHealth        { return BusyHealth{} }
+func (b *BusySource) SampleNow() BusyHealth  { return BusyHealth{} }
 func NewBusySource() *BusySource             { return &BusySource{} }
 func (b *BusySource) Close()                 {}
 

@@ -7,6 +7,7 @@ import {
   EndBreak,
   GetCapabilities,
   GetConfig,
+  GetDetectionHealth,
   GetSnapshot,
   GetStatsHistory,
   GetTips,
@@ -16,6 +17,7 @@ import {
   PauseBreaks,
   PostponeBreak,
   QuitApp,
+  RefreshDetection,
   ResetBreaks,
   ResumeBreaks,
   SaveConfig,
@@ -59,6 +61,7 @@ export const api = {
   // Read
   getConfig:        safe('getConfig', GetConfig),
   getCapabilities:  safe('getCapabilities', GetCapabilities),
+  getDetectionHealth: safe('getDetectionHealth', GetDetectionHealth),
   getSnapshot:      safe('getSnapshot', GetSnapshot),
   getStatsHistory:  safe('getStatsHistory', GetStatsHistory),
   getTips:          safe('getTips', GetTips),
@@ -78,6 +81,7 @@ export const api = {
   pauseBreaks:     safe('pauseBreaks', PauseBreaks),
   resumeBreaks:    safe('resumeBreaks', ResumeBreaks),
   resetBreaks:     safe('resetBreaks', ResetBreaks),
+  refreshDetection: safe('refreshDetection', RefreshDetection),
   showMainWindow:  safe('showMainWindow', ShowMainWindow),
   quitApp:         safe('quitApp', QuitApp),
 

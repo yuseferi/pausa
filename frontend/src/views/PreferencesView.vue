@@ -10,6 +10,7 @@ import SectionNotifications from '../components/preferences/SectionNotifications
 import SectionDisplay from '../components/preferences/SectionDisplay.vue'
 import SectionWorkingHours from '../components/preferences/SectionWorkingHours.vue'
 import SectionIdle from '../components/preferences/SectionIdle.vue'
+import SectionDetectionHealth from '../components/preferences/SectionDetectionHealth.vue'
 import SectionGeneral from '../components/preferences/SectionGeneral.vue'
 
 const tabs = [
@@ -153,6 +154,10 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
           </template>
 
           <template v-else-if="tab === 'detection'">
+            <div v-if="state.capabilities?.busyDetection" class="pref-group">
+              <h3 class="section__title">Detection status</h3>
+              <SectionDetectionHealth />
+            </div>
             <div class="pref-group">
               <h3 class="section__title">Idle &amp; natural breaks</h3>
               <SectionIdle v-model="draft.idle" />
