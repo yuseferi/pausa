@@ -22,6 +22,7 @@ type testHarness struct {
 	sched  *Scheduler
 	cancel context.CancelFunc
 	events []Event
+	stats  chan StatsEvent
 }
 
 type fakeIdle struct{ d time.Duration }
@@ -80,6 +81,13 @@ func newHarnessAt(t *testing.T, start time.Time, modify func(*config.Config)) *t
 		busy:  &fakeBusy{},
 	}
 	h.sched = New(h.clk, cfg, h.cfgCh, h.idle, h.busy)
+	h.stats = make(chan StatsEvent, 256)
+	h.sched.SetStatsSink(func(ev StatsEvent) {
+		select {
+		case h.stats <- ev:
+		default:
+		}
+	})
 	ctx, cancel := context.WithCancel(context.Background())
 	h.cancel = cancel
 	h.sched.Start(ctx)
@@ -1128,5 +1136,97 @@ func TestMediaCountsAsActivityOffPreservesIdlePause(t *testing.T) {
 	}
 	if got := h.sched.Snapshot().AutoPauseReason; got != "away" {
 		t.Errorf("reason=%q, want away", got)
+	}
+}
+
+// ---------- Persisted stats sink tests ----------
+
+func (h *testHarness) drainStats() []StatsEvent {
+	var out []StatsEvent
+	for {
+		select {
+		case ev := <-h.stats:
+			out = append(out, ev)
+		default:
+			return out
+		}
+	}
+}
+
+func TestStatsSinkReportsTakenBreak(t *testing.T) {
+	h := newHarness(t)
+	h.advance(10 * time.Second) // break starts
+	h.advance(2 * time.Second)  // break ends naturally
+
+	events := h.drainStats()
+	if len(events) != 1 {
+		t.Fatalf("stats events=%v, want exactly 1", events)
+	}
+	ev := events[0]
+	if ev.Kind != StatsTaken {
+		t.Errorf("kind=%s, want %s", ev.Kind, StatsTaken)
+	}
+	if ev.BreakKind != BreakShort {
+		t.Errorf("breakKind=%s, want short", ev.BreakKind)
+	}
+	if ev.DurationSeconds != 2 {
+		t.Errorf("durationSeconds=%d, want 2", ev.DurationSeconds)
+	}
+	if !ev.At.Equal(h.clk.Now()) {
+		t.Errorf("at=%v, want clock now %v", ev.At, h.clk.Now())
+	}
+}
+
+func TestStatsSinkReportsSkip(t *testing.T) {
+	h := newHarness(t)
+	h.advance(10 * time.Second) // break starts
+	h.sched.SkipBreak()
+	h.drain()
+
+	events := h.drainStats()
+	if len(events) != 1 || events[0].Kind != StatsSkipped {
+		t.Fatalf("stats events=%v, want one skipped", events)
+	}
+	if events[0].BreakKind != BreakShort {
+		t.Errorf("breakKind=%s, want short", events[0].BreakKind)
+	}
+	if events[0].DurationSeconds != 0 {
+		t.Errorf("durationSeconds=%d, want 0", events[0].DurationSeconds)
+	}
+}
+
+func TestStatsSinkReportsPostpone(t *testing.T) {
+	h := newHarness(t)
+	h.advance(5 * time.Second)
+	h.sched.PostponeBreak()
+	h.drain()
+
+	events := h.drainStats()
+	if len(events) != 1 || events[0].Kind != StatsPostponed {
+		t.Fatalf("stats events=%v, want one postponed", events)
+	}
+	if events[0].BreakKind != BreakShort {
+		t.Errorf("breakKind=%s, want short", events[0].BreakKind)
+	}
+}
+
+func TestStatsSinkReportsNaturalBreak(t *testing.T) {
+	h := newHarness(t)
+	h.cfg.Idle.NaturalBreaks = true
+	h.cfgCh <- h.cfg
+	h.drain()
+	h.idle.d = 5 * time.Second
+
+	h.advance(10 * time.Second) // break time arrives while user is away
+
+	events := h.drainStats()
+	if len(events) != 1 || events[0].Kind != StatsNatural {
+		t.Fatalf("stats events=%v, want one natural", events)
+	}
+	if events[0].BreakKind != BreakShort {
+		t.Errorf("breakKind=%s, want short", events[0].BreakKind)
+	}
+	if events[0].DurationSeconds != 2 {
+		t.Errorf("durationSeconds=%d, want 2 (short break duration)", events[0].DurationSeconds)
 	}
 }

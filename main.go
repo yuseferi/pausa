@@ -20,6 +20,7 @@ import (
 	plog "pausa/internal/log"
 	"pausa/internal/platform"
 	"pausa/internal/scheduler"
+	"pausa/internal/stats"
 	"pausa/internal/tips"
 )
 
@@ -46,23 +47,33 @@ func main() {
 	cfgSub := cfgStore.Subscribe()
 	catalog := tips.NewCatalog()
 	busySrc := platform.NewBusySource()
+	clk := clock.New()
 	sched := scheduler.New(
-		clock.New(),
+		clk,
 		cfgStore.Get(),
 		cfgSub,
 		platform.NewIdleSource(),
 		busySrc,
 	)
-	app := breakapp.New(cfgStore, sched, catalog, busySrc)
+
+	var statsStore *stats.Store
+	if statsPath, serr := stats.DefaultPath(); serr != nil {
+		slog.Warn("locate stats file", "err", serr)
+	} else if statsStore, serr = stats.Open(statsPath, clk); serr != nil {
+		// Non-fatal; the returned store is still usable.
+		slog.Warn("open stats", "err", serr, "path", statsPath)
+	}
+
+	app := breakapp.New(cfgStore, sched, catalog, busySrc, statsStore)
 
 	appMenu := buildAppMenu(app)
 
 	err = wails.Run(&options.App{
-		Title:             "Pausa",
-		Width:             640,
-		Height:            720,
-		MinWidth:          560,
-		MinHeight:         640,
+		Title:     "Pausa",
+		Width:     640,
+		Height:    720,
+		MinWidth:  560,
+		MinHeight: 640,
 		// macOS keeps running as a menu-bar app when the window closes, so the
 		// close button hides it. Without a tray to restore it from, closing
 		// must quit instead of stranding a hidden app.

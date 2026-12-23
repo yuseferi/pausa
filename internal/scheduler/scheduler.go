@@ -64,6 +64,10 @@ type Scheduler struct {
 	cmds   chan command
 	events chan Event
 	done   chan struct{}
+
+	// statsSink, if set before Start, receives break-activity events for
+	// persistence. Only the actor goroutine calls it.
+	statsSink StatsSink
 }
 
 // New constructs a Scheduler. cfgCh, if non-nil, will be drained inside the
@@ -305,9 +309,11 @@ func (c *cmdEndBreak) apply(s *Scheduler, st *actorState) {
 
 	if c.reason == endSkip {
 		st.stats.BreaksSkipped++
+		s.emitStats(StatsSkipped, completed, 0)
 		s.publish(EventSkipped, st, withKind(completed))
 	} else {
 		st.stats.BreaksTaken++
+		s.emitStats(StatsTaken, completed, s.breakDuration(completed))
 		s.publish(EventBreakEnd, st, withKind(completed))
 	}
 
@@ -352,6 +358,7 @@ func (*cmdPostpone) apply(s *Scheduler, st *actorState) {
 	}
 
 	st.stats.BreaksPostponed++
+	s.emitStats(StatsPostponed, kind, 0)
 	st.nextKind = kind
 	now := s.clk.Now()
 	st.nextAt = s.nextBreakAt(now, delay)
@@ -557,6 +564,7 @@ func (s *Scheduler) onBreakFire(st *actorState) {
 		if s.idle.IdleFor() >= dur {
 			if _, isBusy := s.busy.BusyState(); !isBusy {
 				st.stats.NaturalBreaks++
+				s.emitStats(StatsNatural, st.nextKind, s.breakDuration(st.nextKind))
 				s.publish(EventNatural, st, withKind(st.nextKind))
 				s.advanceCounters(st, st.nextKind)
 				s.scheduleNext(st)
@@ -629,6 +637,7 @@ func (s *Scheduler) naturalBreakEnd(st *actorState) {
 	st.currentKind = ""
 	st.breakEndsAt = time.Time{}
 	st.stats.BreaksTaken++
+	s.emitStats(StatsTaken, completed, s.breakDuration(completed))
 	s.publish(EventBreakEnd, st, withKind(completed))
 	s.advanceCounters(st, completed)
 	if st.manualPaused {
@@ -799,10 +808,11 @@ func (s *Scheduler) enterAutoPause(st *actorState, reason string) {
 		s.stopBreakTimers(st)
 		st.currentKind = ""
 		st.breakEndsAt = time.Time{}
-		s.publish(EventBreakEnd, st, withKind(completed))
 		// We treat the in-flight break as "taken" since it ran for some
 		// portion. Conservative; doesn't double-count.
 		st.stats.BreaksTaken++
+		s.emitStats(StatsTaken, completed, s.breakDuration(completed))
+		s.publish(EventBreakEnd, st, withKind(completed))
 		s.advanceCounters(st, completed)
 		// Reschedule from now as if we just finished a break, so when the
 		// busy state clears we have a fresh full-interval countdown.
@@ -855,6 +865,7 @@ func (s *Scheduler) exitAutoPause(st *actorState) {
 		if _, isBusy := s.busy.BusyState(); !isBusy {
 			slog.Info("away time credited as natural break", "away", awayTime.Round(time.Second).String())
 			st.stats.NaturalBreaks++
+			s.emitStats(StatsNatural, st.nextKind, s.breakDuration(st.nextKind))
 			s.publish(EventNatural, st, withKind(st.nextKind))
 			s.advanceCounters(st, st.nextKind)
 			s.scheduleNext(st)

@@ -16,6 +16,7 @@ import (
 	"pausa/internal/config"
 	"pausa/internal/platform"
 	"pausa/internal/scheduler"
+	"pausa/internal/stats"
 	"pausa/internal/tips"
 	"pausa/internal/update"
 	"pausa/internal/version"
@@ -46,6 +47,12 @@ type App struct {
 	tips   *tips.Catalog
 	busy   platform.BusySource
 	status platform.StatusBar
+	stats  *stats.Store
+
+	// statsQueue decouples the scheduler actor from disk writes. The actor's
+	// sink only enqueues; a background goroutine drains it into stats.Store.
+	statsQueue chan scheduler.StatsEvent
+	statsWG    sync.WaitGroup
 
 	// nativeOnce guards setupStatusBar / setupNotifications so they're only
 	// invoked the first time DomReady fires.
@@ -63,13 +70,29 @@ type App struct {
 }
 
 // New constructs an App. Call Startup from the Wails OnStartup callback.
-func New(cfg *config.Store, sched *scheduler.Scheduler, catalog *tips.Catalog, busy platform.BusySource) *App {
-	return &App{
+// statsStore may be nil (for example if the stats path could not be
+// resolved), in which case break history is simply not persisted.
+func New(cfg *config.Store, sched *scheduler.Scheduler, catalog *tips.Catalog, busy platform.BusySource, statsStore *stats.Store) *App {
+	a := &App{
 		cfg:   cfg,
 		sched: sched,
 		tips:  catalog,
 		busy:  busy,
+		stats: statsStore,
 	}
+	if statsStore != nil {
+		a.statsQueue = make(chan scheduler.StatsEvent, 256)
+		sched.SetStatsSink(func(ev scheduler.StatsEvent) {
+			select {
+			case a.statsQueue <- ev:
+			default:
+				// Never block the scheduler actor; 256 queued events is far
+				// beyond normal break cadence.
+				slog.Warn("stats queue full; dropping event", "kind", ev.Kind)
+			}
+		})
+	}
+	return a
 }
 
 // ---------- Wails lifecycle ----------
@@ -88,8 +111,29 @@ func (a *App) Startup(ctx context.Context) {
 		slog.Warn("init notifications", "err", err)
 	}
 
+	if a.stats != nil {
+		a.statsWG.Add(1)
+		go a.runStatsWriter()
+	}
 	a.sched.Start(ctx)
 	go a.eventPump(ctx)
+}
+
+// runStatsWriter drains the stats queue into the on-disk store. It runs
+// until Shutdown closes the queue after the scheduler has stopped.
+func (a *App) runStatsWriter() {
+	defer a.statsWG.Done()
+	for ev := range a.statsQueue {
+		err := a.stats.Record(stats.Event{
+			At:              ev.At,
+			Kind:            stats.Kind(ev.Kind),
+			BreakKind:       string(ev.BreakKind),
+			DurationSeconds: ev.DurationSeconds,
+		})
+		if err != nil {
+			slog.Warn("record break stats", "err", err, "kind", ev.Kind)
+		}
+	}
 }
 
 // DomReady is invoked once the JS side is ready to receive events. By this
@@ -121,6 +165,13 @@ func (a *App) Shutdown(ctx context.Context) {
 		a.cancelCtx()
 	}
 	a.sched.Stop()
+	if a.stats != nil {
+		// No more sink calls once the actor has stopped; flush queued
+		// events before closing the store.
+		close(a.statsQueue)
+		a.statsWG.Wait()
+		_ = a.stats.Close()
+	}
 	if sb := a.getStatus(); sb != nil {
 		sb.Teardown()
 	}
@@ -166,6 +217,15 @@ func (a *App) SaveConfig(c config.Config) (config.Config, error) {
 // needed to render a break that is already underway when the frontend
 // attaches (e.g. the app reloads mid-break).
 func (a *App) GetSnapshot() SnapshotPayload { return a.snapshotPayload() }
+
+// GetStatsHistory returns persisted daily aggregates for the last `days`
+// local calendar days, oldest first, zero-filled for quiet days.
+func (a *App) GetStatsHistory(days int) []stats.Day {
+	if a.stats == nil {
+		return nil
+	}
+	return a.stats.History(days)
+}
 
 // SnapshotPayload is a scheduler.Snapshot plus the in-progress break details
 // the scheduler itself doesn't carry. Fields of the embedded Snapshot are
