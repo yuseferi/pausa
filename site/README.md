@@ -6,23 +6,17 @@ A dependency-free static landing page for Ruhzeit. Plain HTML + CSS (+ a few lin
 site/
 ├── index.html
 ├── styles.css
-└── assets/        # optional: demo.mp4 / demo.gif / posters
+└── assets/
+    ├── demo.mp4          # 30s, 1280x720, muted h264 loop
+    └── demo-poster.jpg   # first-frame poster
 ```
 
-## Add the demo (highest-impact improvement)
+## Demo video
 
-The hero of a landing page is usually a short screen recording. Drop a 20–30s
-clip into `site/assets/` and swap the placeholder block in `index.html` for:
-
-```html
-<video class="demo" autoplay muted loop playsinline
-       poster="assets/demo-poster.png">
-  <source src="assets/demo.mp4" type="video/mp4">
-</video>
-```
-
-Good clip sequence: a call starts → countdown auto-pauses → fullscreen break
-appears → focus returns to the previous app. Keep it under ~4 MB.
+The 30-second demo is already wired up in `index.html` and covers: a call
+pauses the timer → fullscreen break overlay with Postpone / +5m / +15m / Skip →
+local busy-detection preferences. Keep the clip under ~4 MB (`demo.mp4` is
+about 2.4 MB) and regenerate the poster from the first frames if you replace it.
 
 ## Preview locally
 

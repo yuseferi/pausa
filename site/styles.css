@@ -78,19 +78,8 @@ code {
   border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border);
   background: #0a1426; box-shadow: var(--shadow);
 }
-.demo--placeholder {
-  min-height: 320px; display: grid; place-items: center;
-  background: repeating-linear-gradient(45deg, #0c1730 0 14px, #0e1b38 14px 28px);
-}
-.demo__inner { text-align: center; padding: 40px 20px; }
-.demo__badge {
-  display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em;
-  text-transform: uppercase; color: #04121d; background: var(--accent);
-  padding: 3px 10px; border-radius: 999px; margin-bottom: 14px;
-}
-.demo__title { font-size: 20px; margin: 0 0 6px; }
-.demo__hint { color: var(--fg-faint); font-size: 14px; margin: 0; }
-.demo video, .demo img { display: block; width: 100%; height: auto; }
+.demo video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0a1426; }
+.demo__caption { text-align: center; color: var(--fg-faint); font-size: 13px; margin: 12px 0 0; }
 
 /* Cards / grid */
 .grid { display: grid; gap: 18px; }

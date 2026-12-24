@@ -50,26 +50,17 @@
   </div>
 </header>
 
-<!-- ============================================================
-     DEMO — replace the placeholder below with a short (20–30s) GIF
-     or muted looping MP4. Drop the file in site/assets/ and use:
-
-     <video class="demo" autoplay muted loop playsinline>
-       <source src="assets/demo.mp4" type="video/mp4">
-     </video>
-
-     Suggested clip: meeting starts → countdown auto-pauses →
-     fullscreen break appears → focus returns to the previous app.
-     ============================================================ -->
+<!-- 30-second product demo (site/assets/demo.mp4, 1280x720, muted loop). -->
 <section class="section" id="demo">
   <div class="wrap">
-    <div class="demo demo--placeholder" role="img" aria-label="Demo video placeholder">
-      <div class="demo__inner">
-        <span class="demo__badge">Demo</span>
-        <p class="demo__title">30-second demo coming soon</p>
-        <p class="demo__hint">Add <code>assets/demo.mp4</code> or <code>assets/demo.gif</code> — see the comment in <code>index.html</code>.</p>
-      </div>
+    <div class="demo">
+      <video autoplay muted loop playsinline preload="metadata" poster="assets/demo-poster.jpg"
+             aria-label="Ruhzeit 30-second demo: the countdown pauses during a call, a fullscreen break overlay appears with snooze actions, and preferences show local busy detection.">
+        <source src="assets/demo.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
     </div>
+    <p class="demo__caption">30-second tour — busy detection, fullscreen breaks with quick snooze, and preferences.</p>
   </div>
 </section>
 
