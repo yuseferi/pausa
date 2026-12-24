@@ -27,6 +27,8 @@ func TestEnumsMatchBridge(t *testing.T) {
 
 		{"OverlaySkip", int(OverlaySkip), int(macos.OverlaySkip)},
 		{"OverlayPostpone", int(OverlayPostpone), int(macos.OverlayPostpone)},
+		{"OverlaySnooze5", int(OverlaySnooze5), int(macos.OverlaySnooze5)},
+		{"OverlaySnooze15", int(OverlaySnooze15), int(macos.OverlaySnooze15)},
 	}
 
 	for _, c := range cases {

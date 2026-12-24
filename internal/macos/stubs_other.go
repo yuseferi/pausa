@@ -93,13 +93,15 @@ type OverlayAction int
 const (
 	OverlaySkip     OverlayAction = 1
 	OverlayPostpone OverlayAction = 2
+	OverlaySnooze5  OverlayAction = 3
+	OverlaySnooze15 OverlayAction = 4
 )
 
 type OverlayOptions struct {
-	Kind, Title, Timer, Tip, HexAccent         string
-	RemainingLabel, BreatheLabel               string
-	SkipLabel, PostponeLabel                   string
-	ShowActions, Fullscreen, CurrentScreenOnly bool
+	Kind, Title, Timer, Tip, HexAccent                    string
+	RemainingLabel, BreatheLabel                          string
+	SkipLabel, PostponeLabel, Snooze5Label, Snooze15Label string
+	ShowActions, Fullscreen, CurrentScreenOnly            bool
 }
 
 func ScreenCount() int                            { return 1 }

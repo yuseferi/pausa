@@ -42,6 +42,8 @@ type OverlayAction int
 const (
 	OverlaySkip     OverlayAction = 1
 	OverlayPostpone OverlayAction = 2
+	OverlaySnooze5  OverlayAction = 3
+	OverlaySnooze15 OverlayAction = 4
 )
 
 var (
@@ -80,7 +82,9 @@ type OverlayOptions struct {
 	BreatheLabel      string // "Breathe"
 	SkipLabel         string // "Skip"
 	PostponeLabel     string // "Postpone"
-	ShowActions       bool   // render Skip / Postpone buttons
+	Snooze5Label      string // "+5m"
+	Snooze15Label     string // "+15m"
+	ShowActions       bool   // render action buttons
 	Fullscreen        bool   // true = edge-to-edge; false = ~720x520 centered card
 	CurrentScreenOnly bool   // true = overlay only the screen with the cursor
 }
@@ -98,6 +102,8 @@ func CreateOverlays(opts OverlayOptions) {
 	cBreathe := C.CString(opts.BreatheLabel)
 	cSkip := C.CString(opts.SkipLabel)
 	cPostpone := C.CString(opts.PostponeLabel)
+	cSnooze5 := C.CString(opts.Snooze5Label)
+	cSnooze15 := C.CString(opts.Snooze15Label)
 	defer C.free(unsafe.Pointer(cKind))
 	defer C.free(unsafe.Pointer(cTitle))
 	defer C.free(unsafe.Pointer(cTimer))
@@ -107,6 +113,8 @@ func CreateOverlays(opts OverlayOptions) {
 	defer C.free(unsafe.Pointer(cBreathe))
 	defer C.free(unsafe.Pointer(cSkip))
 	defer C.free(unsafe.Pointer(cPostpone))
+	defer C.free(unsafe.Pointer(cSnooze5))
+	defer C.free(unsafe.Pointer(cSnooze15))
 
 	sa, fs, co := C.int(0), C.int(0), C.int(0)
 	if opts.ShowActions {
@@ -118,7 +126,7 @@ func CreateOverlays(opts OverlayOptions) {
 	if opts.CurrentScreenOnly {
 		co = 1
 	}
-	C.ruhzeit_overlays_create(cKind, cTitle, cTimer, cTip, cRemaining, cBreathe, cSkip, cPostpone, cAccent, sa, fs, co)
+	C.ruhzeit_overlays_create(cKind, cTitle, cTimer, cTip, cRemaining, cBreathe, cSkip, cPostpone, cSnooze5, cSnooze15, cAccent, sa, fs, co)
 }
 
 // UpdateOverlayTimer changes the displayed timer on all overlay windows.

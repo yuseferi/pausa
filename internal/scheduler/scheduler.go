@@ -139,8 +139,15 @@ func (s *Scheduler) EndBreak() { s.send(&cmdEndBreak{reason: endNatural}) }
 // SkipBreak skips the current break.
 func (s *Scheduler) SkipBreak() { s.send(&cmdEndBreak{reason: endSkip}) }
 
-// PostponeBreak postpones the current or upcoming break.
-func (s *Scheduler) PostponeBreak() { s.send(&cmdPostpone{}) }
+// PostponeBreak postpones the current or upcoming break using the configured
+// postpone duration.
+func (s *Scheduler) PostponeBreak() { s.PostponeBreakFor(0) }
+
+// PostponeBreakFor postpones the current or upcoming break for a custom
+// duration. A non-positive delay falls back to the configured postpone time.
+func (s *Scheduler) PostponeBreakFor(delay time.Duration) {
+	s.send(&cmdPostpone{delay: delay})
+}
 
 // Pause pauses the schedule. Ends an in-progress break first.
 func (s *Scheduler) Pause() { s.send(&cmdPause{}) }
@@ -328,9 +335,9 @@ func (c *cmdEndBreak) apply(s *Scheduler, st *actorState) {
 	s.scheduleNext(st)
 }
 
-type cmdPostpone struct{}
+type cmdPostpone struct{ delay time.Duration }
 
-func (*cmdPostpone) apply(s *Scheduler, st *actorState) {
+func (c *cmdPostpone) apply(s *Scheduler, st *actorState) {
 	// A manual pause is authoritative: postpone must not silently re-arm
 	// the schedule while the user has explicitly paused breaks.
 	if st.phase == PhasePaused {
@@ -345,7 +352,9 @@ func (*cmdPostpone) apply(s *Scheduler, st *actorState) {
 	}
 
 	var delay time.Duration
-	if kind == BreakShort {
+	if c.delay > 0 {
+		delay = c.delay
+	} else if kind == BreakShort {
 		delay = s.cfg.Schedule.PostponeShort.AsDuration()
 	} else {
 		delay = s.cfg.Schedule.PostponeLong.AsDuration()

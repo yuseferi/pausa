@@ -160,6 +160,8 @@ func CreateOverlays(opts OverlayOptions) {
 		BreatheLabel:      opts.BreatheLabel,
 		SkipLabel:         opts.SkipLabel,
 		PostponeLabel:     opts.PostponeLabel,
+		Snooze5Label:      opts.Snooze5Label,
+		Snooze15Label:     opts.Snooze15Label,
 		ShowActions:       opts.ShowActions,
 		Fullscreen:        opts.Fullscreen,
 		CurrentScreenOnly: opts.CurrentScreenOnly,

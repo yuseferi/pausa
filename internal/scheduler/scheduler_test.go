@@ -967,6 +967,26 @@ func TestNextBreakAtDefersOutsideWindow(t *testing.T) {
 	}
 }
 
+func TestPostponeBreakForCustomDuration(t *testing.T) {
+	h := newHarness(t)
+	h.advance(10 * time.Second) // short break starts
+	h.clearEvents()
+
+	h.sched.PostponeBreakFor(7 * time.Second)
+	h.drain()
+
+	snap := h.sched.Snapshot()
+	if snap.Phase != PhaseScheduled {
+		t.Fatalf("phase=%s, want scheduled", snap.Phase)
+	}
+	if got := snap.NextBreakAt.Sub(h.clk.Now()); got != 7*time.Second {
+		t.Errorf("custom postpone=%v, want 7s", got)
+	}
+	if snap.Stats.BreaksPostponed != 1 {
+		t.Errorf("BreaksPostponed=%d, want 1", snap.Stats.BreaksPostponed)
+	}
+}
+
 func TestPostponeHonorsWorkingHours(t *testing.T) {
 	h := newHarnessAt(t, time.Date(2025, 6, 4, 22, 0, 0, 0, time.Local), whConfig)
 	h.sched.PostponeBreak()

@@ -24,6 +24,7 @@ import {
   SaveConfig,
   ShowMainWindow,
   SkipBreak,
+  SnoozeBreak,
   TakeBreakNow,
 } from '../../bindings/ruhzeit/internal/breakapp/app.js'
 import { Events } from '@wailsio/runtime'
@@ -80,6 +81,7 @@ export const api = {
   endBreak:        safe('endBreak', EndBreak),
   skipBreak:       safe('skipBreak', SkipBreak),
   postponeBreak:   safe('postponeBreak', PostponeBreak),
+  snoozeBreak:     safe('snoozeBreak', SnoozeBreak),
   pauseBreaks:     safe('pauseBreaks', PauseBreaks),
   resumeBreaks:    safe('resumeBreaks', ResumeBreaks),
   resetBreaks:     safe('resetBreaks', ResetBreaks),

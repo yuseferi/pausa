@@ -80,6 +80,12 @@ useShortcuts({
           {{ t('break.postpone') }}
           <kbd>P</kbd>
         </button>
+        <button class="btn break__btn break__btn--snooze" @click="api.snoozeBreak(5)">
+          +5m
+        </button>
+        <button class="btn break__btn break__btn--snooze" @click="api.snoozeBreak(15)">
+          +15m
+        </button>
         <button class="btn break__btn break__btn--ghost" @click="api.skipBreak">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M7 6.5v11l7-5.5-7-5.5ZM17 6.5v11" stroke-linecap="round" stroke-linejoin="round" />
@@ -266,6 +272,18 @@ useShortcuts({
   background: rgba(255, 255, 255, 0.18);
   border-color: rgba(255, 255, 255, 0.28);
   transform: translateY(-1px);
+}
+.break__btn--snooze {
+  padding: 11px 13px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.88);
+  border-color: rgba(255, 255, 255, 0.13);
+  box-shadow: none;
+}
+.break__btn--snooze:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
 }
 .break__btn--ghost {
   background: rgba(255, 255, 255, 0.04);

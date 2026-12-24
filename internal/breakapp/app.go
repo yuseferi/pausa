@@ -372,8 +372,20 @@ func (a *App) SkipBreak() {
 	a.sched.SkipBreak()
 }
 
-// PostponeBreak postpones the current or upcoming break.
+// PostponeBreak postpones the current or upcoming break using the configured
+// postpone duration.
 func (a *App) PostponeBreak() { a.sched.PostponeBreak() }
+
+// SnoozeBreak postpones the current or upcoming break for the given number of
+// minutes. Values are clamped to a sane 1..120 minute range.
+func (a *App) SnoozeBreak(minutes int) {
+	if minutes < 1 {
+		minutes = 1
+	} else if minutes > 120 {
+		minutes = 120
+	}
+	a.sched.PostponeBreakFor(time.Duration(minutes) * time.Minute)
+}
 
 // PauseBreaks pauses the schedule.
 func (a *App) PauseBreaks() { a.sched.Pause() }
@@ -658,6 +670,10 @@ func (a *App) setupOverlayHandlers() {
 			a.sched.SkipBreak()
 		case platform.OverlayPostpone:
 			a.sched.PostponeBreak()
+		case platform.OverlaySnooze5:
+			a.sched.PostponeBreakFor(5 * time.Minute)
+		case platform.OverlaySnooze15:
+			a.sched.PostponeBreakFor(15 * time.Minute)
 		}
 	})
 }
@@ -779,6 +795,8 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 			BreatheLabel:      i18n.T(lang, "overlay.breathe"),
 			SkipLabel:         i18n.T(lang, "overlay.skip"),
 			PostponeLabel:     i18n.T(lang, "overlay.postpone"),
+			Snooze5Label:      "+5m",
+			Snooze15Label:     "+15m",
 			ShowActions:       true,
 			Fullscreen:        cfg.Display.Fullscreen,
 			CurrentScreenOnly: !cfg.Display.AllMonitors,

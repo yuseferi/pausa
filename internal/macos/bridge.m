@@ -822,6 +822,7 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
                                    NSString *timer, NSString *tip,
                                    NSString *remainingLabel, NSString *breatheLabel,
                                    NSString *skipLabel, NSString *postponeLabel,
+                                   NSString *snooze5Label, NSString *snooze15Label,
                                    NSString *accentHex, BOOL showActions,
                                    id buttonTarget) {
     NSView *root = [[NSView alloc] initWithFrame:frame];
@@ -1011,16 +1012,30 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         [root addSubview:circle];
     }
 
-    // Action buttons (Postpone, Skip) ------------------------------------
+    // Action buttons (Postpone, Snooze 5m, Snooze 15m, Skip) --------------
     if (showActions) {
-        CGFloat gap = 16;
+        CGFloat gap = compact ? 10 : 14;
+        CGFloat snoozeW = compact ? 76 : 96;
+        CGFloat totalW = btnW * 2 + snoozeW * 2 + gap * 3;
+        CGFloat x = cx - totalW / 2;
         NSButton *postpone = makeOverlayButton(
-            NSMakeRect(cx - btnW - gap / 2, btnY, btnW, btnH),
+            NSMakeRect(x, btnY, btnW, btnH),
             postponeLabel, RUHZEIT_OVERLAY_POSTPONE, buttonTarget, YES);
+        x += btnW + gap;
+        NSButton *snooze5 = makeOverlayButton(
+            NSMakeRect(x, btnY, snoozeW, btnH),
+            snooze5Label, RUHZEIT_OVERLAY_SNOOZE5, buttonTarget, NO);
+        x += snoozeW + gap;
+        NSButton *snooze15 = makeOverlayButton(
+            NSMakeRect(x, btnY, snoozeW, btnH),
+            snooze15Label, RUHZEIT_OVERLAY_SNOOZE15, buttonTarget, NO);
+        x += snoozeW + gap;
         NSButton *skip = makeOverlayButton(
-            NSMakeRect(cx + gap / 2, btnY, btnW, btnH),
+            NSMakeRect(x, btnY, btnW, btnH),
             skipLabel, RUHZEIT_OVERLAY_SKIP, buttonTarget, NO);
         [root addSubview:postpone];
+        [root addSubview:snooze5];
+        [root addSubview:snooze15];
         [root addSubview:skip];
     }
 
@@ -1061,6 +1076,7 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                            const char *timer, const char *tip,
                            const char *remainingLabel, const char *breatheLabel,
                            const char *skipLabel, const char *postponeLabel,
+                           const char *snooze5Label, const char *snooze15Label,
                            const char *hexAccent, int showActions,
                            int fullscreen, int currentScreenOnly) {
     NSString *kindStr   = NSStr(kind);
@@ -1071,6 +1087,8 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
     NSString *breatheStr   = NSStr(breatheLabel);
     NSString *skipStr      = NSStr(skipLabel);
     NSString *postponeStr  = NSStr(postponeLabel);
+    NSString *snooze5Str   = NSStr(snooze5Label);
+    NSString *snooze15Str  = NSStr(snooze15Label);
     NSString *accentStr = NSStr(hexAccent);
     BOOL actions     = (showActions != 0);
     BOOL fs          = (fullscreen != 0);
@@ -1128,7 +1146,6 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                                 backing:NSBackingStoreBuffered
                                   defer:NO
                                  screen:screen];
-                win.level = NSScreenSaverWindowLevel;
                 win.collectionBehavior =
                     NSWindowCollectionBehaviorCanJoinAllSpaces |
                     NSWindowCollectionBehaviorStationary |
@@ -1142,6 +1159,10 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                 win.hasShadow                 = !fs; // shadow only in compact mode
                 win.movableByWindowBackground = NO;
                 win.ignoresMouseEvents        = NO;
+                // Set after floatingPanel: NSPanel resets its window level to
+                // NSFloatingWindowLevel when floatingPanel is enabled, which
+                // left the menu bar and Dock visible above the break overlay.
+                win.level = NSScreenSaverWindowLevel;
 
                 if (fs) {
                     // Edge-to-edge: solid background, no shadow, no rounding.
@@ -1167,6 +1188,7 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                     NSMakeRect(0, 0, panelFrame.size.width, panelFrame.size.height),
                     kindStr, titleStr, timerStr, tipStr,
                     remainingStr, breatheStr, skipStr, postponeStr,
+                    snooze5Str, snooze15Str,
                     accentStr, actions, gOverlayTarget);
 
                 if (!fs) {

@@ -173,6 +173,7 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                            const char *timer, const char *tip,
                            const char *remainingLabel, const char *breatheLabel,
                            const char *skipLabel, const char *postponeLabel,
+                           const char *snooze5Label, const char *snooze15Label,
                            const char *hexAccent, int showActions,
                            int fullscreen, int currentScreenOnly);
 
@@ -185,6 +186,8 @@ void ruhzeit_overlays_close(void);
 // Action codes passed to ruhzeitOverlayAction.
 #define RUHZEIT_OVERLAY_SKIP     1
 #define RUHZEIT_OVERLAY_POSTPONE 2
+#define RUHZEIT_OVERLAY_SNOOZE5  3
+#define RUHZEIT_OVERLAY_SNOOZE15 4
 
 #ifdef __cplusplus
 }
