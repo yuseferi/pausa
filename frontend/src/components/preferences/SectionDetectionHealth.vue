@@ -157,10 +157,11 @@ onUnmounted(() => {
 
 <style scoped>
 .detection-health {
-  padding: 12px 14px;
-  background: var(--bg-elev);
+  padding: 13px 14px;
+  background: color-mix(in srgb, var(--bg-elev-strong) 72%, transparent);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
 }
 .detection-health__head {
   display: flex;
@@ -197,12 +198,15 @@ onUnmounted(() => {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .signal {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
 }
 .signal__dot {
   width: 8px;
@@ -210,9 +214,16 @@ onUnmounted(() => {
   border-radius: 50%;
   flex-shrink: 0;
   background: var(--fg-faint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 7%, transparent);
 }
-.signal__dot--active { background: var(--accent); }
-.signal__dot--unavailable { background: var(--danger); }
+.signal__dot--active {
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent);
+}
+.signal__dot--unavailable {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+}
 .signal__body {
   flex: 1;
   min-width: 0;
@@ -237,6 +248,6 @@ onUnmounted(() => {
   color: var(--fg-faint);
   white-space: nowrap;
 }
-.signal__state--active { color: var(--accent); }
+.signal__state--active { color: var(--success); }
 .signal__state--unavailable { color: var(--danger); }
 </style>

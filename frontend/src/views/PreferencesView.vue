@@ -5,6 +5,7 @@
 
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { state, ui, saveConfig } from '../lib/store'
+import BrandMark from '../components/BrandMark.vue'
 import SectionSchedule from '../components/preferences/SectionSchedule.vue'
 import SectionNotifications from '../components/preferences/SectionNotifications.vue'
 import SectionDisplay from '../components/preferences/SectionDisplay.vue'
@@ -14,10 +15,26 @@ import SectionDetectionHealth from '../components/preferences/SectionDetectionHe
 import SectionGeneral from '../components/preferences/SectionGeneral.vue'
 
 const tabs = [
-  { id: 'breaks',     key: 'breaks' },
-  { id: 'detection',  key: 'detection' },
-  { id: 'experience', key: 'experience' },
-  { id: 'general',    key: 'general' },
+  {
+    id: 'breaks',
+    key: 'breaks',
+    icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.2 1.9',
+  },
+  {
+    id: 'detection',
+    key: 'detection',
+    icon: 'M3 12h4l2.4-6 4.4 12L16 12h5',
+  },
+  {
+    id: 'experience',
+    key: 'experience',
+    icon: 'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4',
+  },
+  {
+    id: 'general',
+    key: 'general',
+    icon: 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM19 12a7 7 0 0 0-.1-1.2l1.8-1.4-2-3.4-2.2.9a7 7 0 0 0-2-1.2L14 3.5h-4l-.5 2.2a7 7 0 0 0-2 1.2l-2.2-.9-2 3.4 1.8 1.4a7 7 0 0 0 0 2.4l-1.8 1.4 2 3.4 2.2-.9a7 7 0 0 0 2 1.2l.5 2.2h4l.5-2.2a7 7 0 0 0 2-1.2l2.2.9 2-3.4-1.8-1.4c.1-.4.1-.8.1-1.2Z',
+  },
 ]
 const tab = ref('breaks')
 
@@ -123,10 +140,13 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
       tabindex="-1"
     >
       <header class="modal__header">
-        <h2 class="modal__title" id="prefs-title">{{ $t('prefs.title') }}</h2>
-        <button class="btn btn--ghost btn--icon" :aria-label="$t('common.closePreferences')" @click="ui.closePreferences">
+        <div class="modal__brand">
+          <BrandMark :size="26" />
+          <h2 class="modal__title" id="prefs-title">{{ $t('prefs.title') }}</h2>
+        </div>
+        <button class="btn btn--ghost btn--icon modal__close" :aria-label="$t('common.closePreferences')" @click="ui.closePreferences">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M18 6L6 18M6 6l12 12" />
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
           </svg>
         </button>
       </header>
@@ -137,14 +157,16 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
                   :class="['modal__tab', { 'modal__tab--active': tab === t.id }]"
                   :aria-current="tab === t.id ? 'true' : undefined"
                   @click="tab = t.id">
-            {{ $t(`tabs.${t.key}`) }}
+            <svg class="modal__tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path :d="t.icon" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>{{ $t(`tabs.${t.key}`) }}</span>
           </button>
         </nav>
 
         <div class="prefs__content">
           <template v-if="tab === 'breaks'">
             <div class="pref-group">
-              <h3 class="section__title">{{ $t('prefs.groups.breakSchedule') }}</h3>
               <SectionSchedule v-model="draft.schedule" />
             </div>
             <div class="pref-group">
@@ -188,7 +210,12 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
         <button class="btn btn--ghost" @click="resetDraft">{{ $t('common.reset') }}</button>
         <span class="modal__spacer" />
         <button class="btn btn--ghost" @click="ui.closePreferences">{{ $t('common.cancel') }}</button>
-        <button class="btn btn--primary" @click="onSave">{{ $t('common.save') }}</button>
+        <button class="btn btn--primary" @click="onSave">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="m5 12.5 4.2 4.2L19 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          {{ $t('common.save') }}
+        </button>
       </footer>
     </div>
   </div>
@@ -196,34 +223,65 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
 
 <style scoped>
 .modal-overlay {
-  position: fixed; inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
-  display: grid; place-items: center;
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    rgba(6, 18, 30, 0.46);
+  backdrop-filter: blur(10px) saturate(120%);
+  display: grid;
+  place-items: center;
   z-index: 100;
-  padding: 12px;
+  padding: 14px;
+  animation: overlay-in 0.18s ease;
+}
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 .modal {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: 24px;
   width: 100%;
-  max-width: 640px;
+  max-width: 624px;
   max-height: 92vh;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), var(--glass-highlight);
+  backdrop-filter: blur(30px) saturate(150%);
+  overflow: hidden;
+  animation: modal-in 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.modal:focus { outline: none; }
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modal__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 13px 16px 13px 18px;
   border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elev) 65%, transparent);
 }
-.modal__title { font-size: 16px; font-weight: 600; }
-.btn--icon { padding: 6px; }
+.modal__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.modal__title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.modal__close {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
 
 .prefs {
   display: flex;
@@ -231,50 +289,84 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
   min-height: 0;
 }
 .prefs__side {
-  width: 180px;
+  width: 168px;
   flex-shrink: 0;
   border-right: 1px solid var(--border);
-  padding: 12px;
+  padding: 12px 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  background: color-mix(in srgb, var(--bg-deep) 42%, transparent);
 }
 .prefs__content {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 14px 16px 18px;
 }
 
 .modal__tab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   background: transparent;
-  border: 0;
-  padding: 8px 12px;
+  border: 1px solid transparent;
+  padding: 9px 11px;
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 550;
   color: var(--fg-muted);
-  border-radius: 8px;
+  border-radius: 11px;
   cursor: pointer;
   white-space: nowrap;
   text-align: left;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
-.modal__tab:hover { background: var(--bg-deep); color: var(--fg); }
+.modal__tab-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+.modal__tab:hover {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--fg);
+}
 .modal__tab--active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent) 6%, transparent));
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+  color: var(--accent-strong);
+  box-shadow: var(--shadow-sm);
 }
+[data-theme="dark"] .modal__tab--active { color: color-mix(in srgb, var(--accent) 60%, #ffffff); }
+.modal__tab--active .modal__tab-icon { opacity: 1; }
+
+.pref-group {
+  margin-bottom: 12px;
+  padding: 15px 16px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm), var(--glass-highlight);
+  backdrop-filter: blur(18px) saturate(135%);
+}
+.pref-group:last-child { margin-bottom: 0; }
 
 .modal__footer {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 18px;
+  padding: 12px 16px;
   border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elev) 58%, transparent);
 }
 .modal__spacer { flex: 1; }
+.modal__footer .btn--primary { min-width: 92px; }
 
 @media (max-width: 560px) {
-  .prefs__side { width: 140px; padding: 8px; }
-  .prefs__content { padding: 16px; }
+  .prefs__side { width: 126px; padding: 9px 7px; }
+  .modal__tab { padding: 8px; gap: 7px; font-size: 12px; }
+  .prefs__content { padding: 12px; }
+  .pref-group { padding: 13px; }
 }
 </style>

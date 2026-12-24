@@ -1,36 +1,56 @@
+/* Ruhzeit design system ------------------------------------------------
+   Warm twilight + calm sea, inspired by the app icon's quiet horizon. */
 :root {
+  color-scheme: light;
   --accent: #0ea5e9;
-  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --bg: #ffffff;
-  --bg-elev: #f8fafc;
-  --bg-deep: #eef2f7;
-  --fg: #0f172a;
-  --fg-muted: #475569;
-  --fg-faint: #94a3b8;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --danger: #ef4444;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow:    0 8px 24px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.16);
-  --radius:    14px;
-  --radius-sm: 10px;
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-strong: color-mix(in srgb, var(--accent) 78%, #0b1f3a);
+  --sun: #ffb86b;
+  --sun-soft: color-mix(in srgb, var(--sun) 16%, transparent);
+
+  --bg: #eef5f9;
+  --bg-elev: rgba(255, 255, 255, 0.66);
+  --bg-elev-strong: rgba(255, 255, 255, 0.86);
+  --bg-deep: rgba(207, 224, 234, 0.5);
+  --fg: #10202c;
+  --fg-muted: #526776;
+  --fg-faint: #8496a4;
+  --border: rgba(16, 42, 60, 0.10);
+  --border-strong: rgba(16, 42, 60, 0.18);
+  --danger: #e5484d;
+  --success: #1f9d68;
+  --warning: #d97706;
+
+  --shadow-sm: 0 1px 2px rgba(9, 30, 48, 0.05);
+  --shadow: 0 10px 30px rgba(9, 30, 48, 0.08), 0 1px 2px rgba(9, 30, 48, 0.04);
+  --shadow-lg: 0 28px 70px rgba(6, 24, 42, 0.22), 0 4px 12px rgba(6, 24, 42, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  --radius: 22px;
+  --radius-md: 16px;
+  --radius-sm: 11px;
 }
 
 [data-theme="dark"] {
-  --bg: #0b1220;
-  --bg-elev: #111a2c;
-  --bg-deep: #0a101c;
-  --fg: #e2e8f0;
-  --fg-muted: #94a3b8;
-  --fg-faint: #64748b;
-  --border: #1f2937;
-  --border-strong: #334155;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow:    0 8px 24px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+  --bg: #07131f;
+  --bg-elev: rgba(17, 40, 58, 0.62);
+  --bg-elev-strong: rgba(21, 48, 68, 0.82);
+  --bg-deep: rgba(4, 16, 28, 0.46);
+  --fg: #f0f7fb;
+  --fg-muted: #a1b7c7;
+  --fg-faint: #6f899b;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --danger: #ff6b70;
+  --success: #4ade80;
+  --warning: #fbbf24;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.3);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -39,13 +59,19 @@ html, body, #app { height: 100%; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display',
                'SF Pro Text', 'Helvetica Neue', sans-serif;
-  background: var(--bg);
   color: var(--fg);
   line-height: 1.5;
+  background:
+    radial-gradient(95% 70% at 8% -8%, color-mix(in srgb, var(--accent) 22%, transparent) 0%, transparent 62%),
+    radial-gradient(70% 55% at 100% 0%, rgba(255, 184, 107, 0.19) 0%, transparent 64%),
+    radial-gradient(90% 70% at 50% 112%, color-mix(in srgb, var(--accent) 16%, #0f766e) 0%, transparent 58%),
+    var(--bg);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-user-select: none;
   user-select: none;
   overflow: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* The Wails frameless title bar — drag area at the top of the window. */
@@ -62,55 +88,98 @@ button, input, select, .no-drag {
   --wails-draggable: no-drag;
 }
 
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Buttons --------------------------------------------------------------- */
 .btn {
   border: 0;
   cursor: pointer;
   font: inherit;
+  font-size: 13.5px;
   font-weight: 600;
-  padding: 10px 18px;
-  border-radius: var(--radius-sm);
-  transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+  padding: 10px 16px;
+  border-radius: 12px;
+  transition: transform 0.12s ease, background 0.18s ease, color 0.18s ease,
+              box-shadow 0.18s ease, filter 0.18s ease, border-color 0.18s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  white-space: nowrap;
 }
-.btn:active { transform: translateY(1px); }
+.btn:active { transform: translateY(1px) scale(0.995); }
+.btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+
 .btn--primary {
-  background: var(--accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 86%, #ffffff), var(--accent) 58%, var(--accent-strong));
   color: white;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.btn--primary:hover { filter: brightness(1.05); }
+.btn--primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 11px 24px color-mix(in srgb, var(--accent) 36%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn--soft {
+  background: color-mix(in srgb, var(--fg) 6%, var(--bg-elev));
+  color: var(--fg);
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-highlight);
+}
+.btn--soft:hover {
+  background: color-mix(in srgb, var(--fg) 10%, var(--bg-elev-strong));
+  border-color: var(--border-strong);
+}
+
+.btn--glass {
+  background: rgba(255, 255, 255, 0.11);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(16px) saturate(135%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.btn--glass:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
 .btn--ghost {
   background: transparent;
   color: var(--fg-muted);
 }
-.btn--ghost:hover { background: var(--bg-deep); color: var(--fg); }
-.btn--soft {
-  background: var(--bg-deep);
-  color: var(--fg);
-}
-.btn--soft:hover { background: var(--border); }
+.btn--ghost:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); }
+
 .btn--danger {
   background: transparent;
   color: var(--danger);
 }
 .btn--danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
-.btn--lg { padding: 14px 28px; font-size: 16px; }
-.btn--sm { padding: 6px 12px; font-size: 13px; }
+
+.btn--lg { padding: 14px 26px; font-size: 15px; border-radius: 14px; }
+.btn--sm { padding: 7px 12px; font-size: 12.5px; border-radius: 9px; }
+.btn--icon { width: 38px; height: 38px; padding: 0; border-radius: 12px; flex-shrink: 0; }
 
 /* Form -------------------------------------------------------------------*/
 .section__title {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--fg-faint);
   margin: 16px 0 4px;
 }
 .section__title:first-child { margin-top: 0; }
-.pref-group + .pref-group { margin-top: 20px; }
+.pref-group { margin-bottom: 14px; }
+.pref-group:last-child { margin-bottom: 0; }
 .field {
   display: flex;
   align-items: center;
@@ -122,42 +191,50 @@ button, input, select, .no-drag {
 .field:last-child { border-bottom: none; }
 .field__label {
   flex: 1;
-  font-size: 14px;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--fg);
 }
 .field__hint {
   display: block;
-  font-size: 12px;
+  font-size: 11.5px;
+  line-height: 1.45;
   color: var(--fg-faint);
-  margin-top: 2px;
+  margin-top: 3px;
+  font-weight: 400;
 }
 .field__input {
-  width: 140px;
-  min-width: 140px;
-  padding: 6px 10px;
+  width: 148px;
+  min-width: 148px;
+  padding: 8px 11px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-elev);
+  border-radius: 10px;
+  background: var(--bg-elev-strong);
   color: var(--fg);
   font: inherit;
+  font-size: 13px;
   text-align: right;
+  box-shadow: inset 0 1px 2px rgba(8, 28, 44, 0.05);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .field__input[type="time"] { text-align: right; }
 .field__input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft), inset 0 1px 2px rgba(8, 28, 44, 0.05);
 }
 .field__select {
   width: auto;
-  min-width: 160px;
-  padding: 6px 10px;
+  min-width: 164px;
+  padding: 8px 11px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-elev);
+  border-radius: 10px;
+  background: var(--bg-elev-strong);
   color: var(--fg);
   font: inherit;
+  font-size: 13px;
   text-align: left;
+  box-shadow: inset 0 1px 2px rgba(8, 28, 44, 0.05);
 }
 .field__select:focus {
   outline: none;
@@ -168,30 +245,37 @@ button, input, select, .no-drag {
 /* Toggle ----------------------------------------------------------------- */
 .toggle {
   position: relative;
-  width: 40px;
-  height: 22px;
+  width: 42px;
+  height: 25px;
   flex-shrink: 0;
 }
 .toggle input { opacity: 0; width: 0; height: 0; }
 .toggle__slider {
   position: absolute; inset: 0;
-  background: var(--border-strong);
+  background: color-mix(in srgb, var(--fg) 16%, transparent);
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 .toggle__slider::before {
   content: '';
   position: absolute;
   top: 3px; left: 3px;
-  width: 16px; height: 16px;
+  width: 19px; height: 19px;
   border-radius: 50%;
   background: white;
-  transition: transform 0.15s ease;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
-.toggle input:checked + .toggle__slider { background: var(--accent); }
-.toggle input:checked + .toggle__slider::before { transform: translateX(18px); }
+.toggle input:checked + .toggle__slider {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 82%, #ffffff), var(--accent));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--accent-soft);
+}
+.toggle input:checked + .toggle__slider::before { transform: translateX(17px); }
+.toggle input:focus-visible + .toggle__slider {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 
 /* Cards ------------------------------------------------------------------*/
 .card {
@@ -199,7 +283,12 @@ button, input, select, .no-drag {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px;
+  box-shadow: var(--shadow), var(--glass-highlight);
+  backdrop-filter: blur(22px) saturate(135%);
 }
+
+/* Utilities / brand ------------------------------------------------------*/
+.brand-mark { filter: drop-shadow(0 6px 14px rgba(6, 24, 42, 0.24)); }
 
 /* Animations ------------------------------------------------------------- */
 @keyframes pulse-soft {
@@ -215,13 +304,12 @@ button, input, select, .no-drag {
 /* Scrollbar -------------------------------------------------------------- */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fg) 16%, transparent); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--fg) 26%, transparent); }
 
 /* Accessibility ---------------------------------------------------------- */
 /* Honour the system "Reduce motion" setting: neutralize transitions and
-   animations app-wide. Individual components (e.g. the breathing guide) can
-   still opt into a specific static presentation. */
+   animations app-wide. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

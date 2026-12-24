@@ -61,18 +61,20 @@ const accentPresets = ['#0ea5e9', '#7c3aed', '#22c55e', '#f59e0b', '#ef4444', '#
 </template>
 
 <style scoped>
-.swatches { display: flex; gap: 8px; }
+.swatches { display: flex; gap: 9px; align-items: center; }
 .swatch {
-  width: 24px; height: 24px;
+  width: 25px; height: 25px;
   border-radius: 50%;
-  border: 2px solid transparent;
+  border: 2px solid color-mix(in srgb, var(--bg) 90%, transparent);
   cursor: pointer;
   padding: 0;
-  transition: transform 0.1s ease;
+  box-shadow: 0 2px 7px rgba(8, 25, 40, 0.18), inset 0 1px 0 rgba(255,255,255,0.32);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
-.swatch:hover { transform: scale(1.1); }
+.swatch:hover { transform: translateY(-1px) scale(1.06); }
 .swatch--active {
   border-color: var(--fg);
-  box-shadow: 0 0 0 2px var(--bg);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: scale(1.06);
 }
 </style>

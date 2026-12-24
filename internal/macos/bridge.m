@@ -799,8 +799,12 @@ static NSButton *makeOverlayButton(NSRect frame, NSString *title, int tag,
     b.wantsLayer = YES;
     b.layer.cornerRadius = 12.0;
     b.layer.backgroundColor = primary
-        ? [[NSColor whiteColor] colorWithAlphaComponent:0.25].CGColor
-        : [[NSColor whiteColor] colorWithAlphaComponent:0.10].CGColor;
+        ? [[NSColor whiteColor] colorWithAlphaComponent:0.20].CGColor
+        : [[NSColor whiteColor] colorWithAlphaComponent:0.08].CGColor;
+    b.layer.borderWidth = 1.0;
+    b.layer.borderColor = (primary
+        ? [[NSColor whiteColor] colorWithAlphaComponent:0.28]
+        : [[NSColor whiteColor] colorWithAlphaComponent:0.16]).CGColor;
     NSMutableAttributedString *attr =
         [[NSMutableAttributedString alloc] initWithString:title];
     [attr addAttributes:@{
@@ -848,6 +852,33 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
     grad.endPoint   = CGPointMake(1, 0);
     [root.layer addSublayer:grad];
 
+    // Warm sun glow near the top-right and a cool glow bottom-left give the
+    // overlay the same quiet-horizon atmosphere as the app icon and panels.
+    CGFloat glowSize = MAX(frame.size.width, frame.size.height) * 0.72;
+    CAGradientLayer *warmGlow = [CAGradientLayer layer];
+    warmGlow.type = kCAGradientLayerRadial;
+    warmGlow.frame = CGRectMake(frame.size.width - glowSize * 0.68,
+                                frame.size.height - glowSize * 0.62,
+                                glowSize, glowSize);
+    warmGlow.colors = @[
+        (id)[NSColor colorWithRed:1.0 green:0.74 blue:0.42 alpha:(longBreak ? 0.22 : 0.30)].CGColor,
+        (id)[NSColor colorWithRed:1.0 green:0.72 blue:0.42 alpha:0.0].CGColor,
+    ];
+    warmGlow.startPoint = CGPointMake(0.5, 0.5);
+    warmGlow.endPoint   = CGPointMake(1.0, 1.0);
+    [root.layer addSublayer:warmGlow];
+
+    CAGradientLayer *coolGlow = [CAGradientLayer layer];
+    coolGlow.type = kCAGradientLayerRadial;
+    coolGlow.frame = CGRectMake(-glowSize * 0.35, -glowSize * 0.5, glowSize, glowSize);
+    coolGlow.colors = @[
+        (id)[NSColor colorWithRed:0.18 green:0.72 blue:0.68 alpha:0.24].CGColor,
+        (id)[NSColor colorWithRed:0.18 green:0.72 blue:0.68 alpha:0.0].CGColor,
+    ];
+    coolGlow.startPoint = CGPointMake(0.5, 0.5);
+    coolGlow.endPoint   = CGPointMake(1.0, 1.0);
+    [root.layer addSublayer:coolGlow];
+
     // Decide layout proportions based on panel height. Anything under
     // 800pt tall uses the compact layout (typical for non-fullscreen).
     BOOL compact = (frame.size.height < 800);
@@ -874,10 +905,31 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
 
     // Title badge ---------------------------------------------------------
     NSTextField *titleLabel = makeStyledLabel(
-        NSMakeRect(cx - 200, cy + titleOffsetY, 400, 32),
+        NSMakeRect(0, 0, 400, 22),
         [title uppercaseString], titleSize, NSFontWeightSemibold,
-        [[NSColor whiteColor] colorWithAlphaComponent:0.85]);
-    [root addSubview:titleLabel];
+        [[NSColor whiteColor] colorWithAlphaComponent:0.88]);
+    [titleLabel sizeToFit];
+    CGFloat titleW = ceil(titleLabel.frame.size.width);
+    CGFloat badgeH = compact ? 26 : 30;
+    CGFloat dotSize = compact ? 6 : 7;
+    CGFloat badgeW = titleW + 34;
+    NSRect badgeFrame = NSMakeRect(cx - badgeW / 2, cy + titleOffsetY + 4, badgeW, badgeH);
+    NSView *badge = [[NSView alloc] initWithFrame:badgeFrame];
+    badge.wantsLayer = YES;
+    badge.layer.cornerRadius = badgeH / 2;
+    badge.layer.backgroundColor = [[NSColor whiteColor] colorWithAlphaComponent:0.10].CGColor;
+    badge.layer.borderWidth = 1.0;
+    badge.layer.borderColor = [[NSColor whiteColor] colorWithAlphaComponent:0.16].CGColor;
+    [root addSubview:badge];
+
+    NSView *dot = [[NSView alloc] initWithFrame:NSMakeRect(14, (badgeH - dotSize) / 2, dotSize, dotSize)];
+    dot.wantsLayer = YES;
+    dot.layer.cornerRadius = dotSize / 2;
+    dot.layer.backgroundColor = [NSColor colorWithRed:0.52 green:0.94 blue:0.63 alpha:1.0].CGColor;
+    [badge addSubview:dot];
+
+    titleLabel.frame = NSMakeRect(24, (badgeH - titleLabel.frame.size.height) / 2, titleW, titleLabel.frame.size.height);
+    [badge addSubview:titleLabel];
 
     // Timer ---------------------------------------------------------------
     NSTextField *timerLabel = makeStyledLabel(
@@ -904,6 +956,32 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
 
     // Breathing guide for long breaks ------------------------------------
     if (longBreak) {
+        for (int ring = 0; ring < 2; ring++) {
+            CGFloat ringSize = circleSize + (ring + 1) * (compact ? 26 : 38);
+            NSView *halo = [[NSView alloc]
+                initWithFrame:NSMakeRect(cx - ringSize / 2,
+                                         cy + circleOffsetY - (ringSize - circleSize) / 2,
+                                         ringSize, ringSize)];
+            halo.wantsLayer = YES;
+            halo.layer.cornerRadius = ringSize / 2;
+            halo.layer.backgroundColor = [NSColor clearColor].CGColor;
+            halo.layer.borderWidth = 1.0;
+            halo.layer.borderColor = [[NSColor whiteColor]
+                colorWithAlphaComponent:ring == 0 ? 0.18 : 0.10].CGColor;
+
+            CABasicAnimation *haloPulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+            haloPulse.fromValue = @0.94;
+            haloPulse.toValue   = @1.10;
+            haloPulse.duration  = 4.0;
+            haloPulse.autoreverses = YES;
+            haloPulse.repeatCount = HUGE_VALF;
+            haloPulse.timeOffset = ring * 0.25;
+            haloPulse.timingFunction = [CAMediaTimingFunction
+                functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+            [halo.layer addAnimation:haloPulse forKey:@"breathe-halo"];
+            [root addSubview:halo];
+        }
+
         NSView *circle = [[NSView alloc]
             initWithFrame:NSMakeRect(cx - circleSize / 2,
                                      cy + circleOffsetY,

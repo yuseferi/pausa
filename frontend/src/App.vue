@@ -7,6 +7,7 @@
 
 import { computed } from 'vue'
 import { state, onBreak } from './lib/store'
+import BrandMark from './components/BrandMark.vue'
 import WelcomeView from './views/WelcomeView.vue'
 import DashboardView from './views/DashboardView.vue'
 import BreakView from './views/BreakView.vue'
@@ -22,18 +23,17 @@ const view = computed(() => {
 
 <template>
   <div class="app-root">
-    <Transition name="fade" mode="out-in">
-      <WelcomeView    v-if="view === 'welcome'"    key="welcome" />
-      <BreakView      v-else-if="view === 'break'" key="break" />
-      <DashboardView  v-else-if="view === 'dashboard'" key="dashboard" />
-      <div v-else class="loading" key="loading">
-        <div class="titlebar-drag" />
-        <div class="loading__inner">
-          <div class="spinner" />
-          <div class="loading__text">Ruhzeit</div>
-        </div>
+    <WelcomeView    v-if="view === 'welcome'" />
+    <BreakView      v-else-if="view === 'break'" />
+    <DashboardView  v-else-if="view === 'dashboard'" />
+    <div v-else class="loading">
+      <div class="titlebar-drag" />
+      <div class="loading__inner">
+        <BrandMark :size="64" />
+        <div class="loading__text">Ruhzeit</div>
+        <div class="spinner" aria-hidden="true" />
       </div>
-    </Transition>
+    </div>
 
     <PreferencesView v-if="state.ui.preferencesOpen" />
   </div>
@@ -45,7 +45,9 @@ const view = computed(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background:
+    radial-gradient(75% 60% at 20% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
+    radial-gradient(65% 55% at 90% 100%, rgba(255, 184, 107, 0.16), transparent 65%);
 }
 .loading__inner {
   flex: 1;
@@ -54,22 +56,23 @@ const view = computed(() => {
   align-items: center;
   justify-content: center;
   gap: 14px;
+  padding-bottom: 8vh;
 }
 .loading__text {
-  font-size: 13px;
-  color: var(--fg-faint);
-  letter-spacing: 0.1em;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--fg-muted);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .spinner {
-  width: 32px; height: 32px;
+  width: 22px; height: 22px;
+  margin-top: 4px;
   border-radius: 50%;
-  border: 3px solid var(--border);
+  border: 2px solid color-mix(in srgb, var(--fg) 12%, transparent);
   border-top-color: var(--accent);
-  animation: spin 0.8s linear infinite;
+  animation: spin 0.9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
 </style>

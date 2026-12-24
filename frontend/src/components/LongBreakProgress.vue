@@ -10,7 +10,7 @@ defineProps({
     <div class="progress__label">
       {{ $t('progress.label', { completed, total }) }}
     </div>
-    <div class="progress__dots">
+    <div class="progress__dots" aria-hidden="true">
       <span
         v-for="i in total" :key="i"
         class="dot"
@@ -21,22 +21,39 @@ defineProps({
 </template>
 
 <style scoped>
-.progress { text-align: center; }
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 14px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm), var(--glass-highlight);
+  backdrop-filter: blur(18px) saturate(135%);
+}
 .progress__label {
-  font-size: 12px;
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--fg-muted);
-  margin-bottom: 8px;
+  line-height: 1.35;
 }
 .progress__dots {
   display: flex;
-  justify-content: center;
-  gap: 8px;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
 }
 .dot {
-  width: 10px; height: 10px;
-  border-radius: 50%;
-  background: var(--border);
-  transition: background 0.2s;
+  width: 20px;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
-.dot--filled { background: var(--accent); }
+.dot--filled {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 62%, #ffffff), var(--accent));
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
 </style>
