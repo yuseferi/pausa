@@ -40,7 +40,7 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/break-overlay.png" alt="Ruhzeit fullscreen break overlay with the countdown, a break tip, and Postpone / Skip actions" width="820">
+  <img src="screenshots/break-overlay.png" alt="Ruhzeit fullscreen break overlay with the countdown, a break tip, Postpone, +5m/+15m snooze, and Skip actions" width="820">
 </p>
 
 ## Install

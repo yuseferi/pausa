@@ -10,7 +10,7 @@ by filename, so replacing a file here updates both.
 | `preferences-detection.png` | Preferences → **Detection** |
 | `preferences-experience.png` | Preferences → **Experience** |
 | `preferences-general.png` | Preferences → **General** |
-| `break-overlay.png` | Fullscreen break overlay |
+| `break-overlay.png` | Fullscreen break overlay with Postpone, +5m, +15m, and Skip actions |
 | `banner.png` | 1600×560 README / docs hero banner |
 | `og-image.png` | 1200×630 social preview (`og:image`) |
 
@@ -30,6 +30,7 @@ Consistency matters more than any single shot, so keep to these specs:
 - **Preferences:** capture each of the four sidebar sections in turn.
 - **Overlay:** trigger a break and capture the fullscreen overlay. For the hero
   image a **long** break is preferred (it includes the breathing guide).
+- **Actions:** the overlay exposes Postpone, +5m, +15m, and Skip.
 
 ## Post-processing
 
