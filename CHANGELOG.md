@@ -1,3 +1,17 @@
+## [2.0.0](https://github.com/yuseferi/ruhzeit/compare/v1.9.5...v2.0.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* rebrand Pausa as Ruhzeit
+
+### Features
+
+* **dashboard:** add persisted stats history, weekly chart and streak ([f0290de](https://github.com/yuseferi/ruhzeit/commit/f0290deaf58ab2a873ce318d1caed32d1efe47fd))
+* **detection:** add per-signal health diagnostics and detection test action ([5dcc021](https://github.com/yuseferi/ruhzeit/commit/5dcc021cfc6e6c78fd7157506df503ee8c80913b))
+* rebrand Pausa as Ruhzeit ([db8bd9b](https://github.com/yuseferi/ruhzeit/commit/db8bd9b807c490f5af35851bd8f87a0a71c98266))
+* **scheduler:** expose typed pause reason in snapshot and UI ([acc2025](https://github.com/yuseferi/ruhzeit/commit/acc202589429f4c0b69f7cca86f8c463df9535b0))
+* **stats:** persist break statistics and daily history ([11dada6](https://github.com/yuseferi/ruhzeit/commit/11dada685d5ba22ec65ec8b746c55c4c035acfe6))
+
 ## [1.9.5](https://github.com/yuseferi/pausa/compare/v1.9.4...v1.9.5) (2026-11-18)
 
 ### Bug Fixes
