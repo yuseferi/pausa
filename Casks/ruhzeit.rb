@@ -1,13 +1,13 @@
 cask "ruhzeit" do
-  version "1.9.5"
+  version "2.0.0"
 
   on_arm do
-    sha256 "3e293bac97c0236ad614802d30ab5412f88acfb66f4ea53f30d1b2a6aefe6bd2"
+    sha256 "2c89d0d314bf73729e4eaaf891e54bb31011e7f89c9aeb56ba8f07b007cc88ad"
     url "https://github.com/yuseferi/ruhzeit/releases/download/v#{version}/ruhzeit-#{version}-arm64-macos.zip"
   end
 
   on_intel do
-    sha256 "3b006aab3eda3dbba0f19816317e3e4dcad04c7ebcd4979b734b9bb29174600d"
+    sha256 "1f680d9d909f89aebd6b58c65201598d954b1baaf93d792ab10c58b48d9414b9"
     url "https://github.com/yuseferi/ruhzeit/releases/download/v#{version}/ruhzeit-#{version}-amd64-macos.zip"
   end
 
