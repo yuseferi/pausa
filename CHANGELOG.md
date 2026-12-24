@@ -1,3 +1,9 @@
+## [2.5.1](https://github.com/yuseferi/ruhzeit/compare/v2.5.0...v2.5.1) (2026-12-24)
+
+### Bug Fixes
+
+* **a11y:** label native break overlay and support keyboard shortcuts ([0fd79ae](https://github.com/yuseferi/ruhzeit/commit/0fd79aed157986bb61196c57c299afc77c090310))
+
 ## [2.5.0](https://github.com/yuseferi/ruhzeit/compare/v2.4.0...v2.5.0) (2026-12-24)
 
 ### Features
