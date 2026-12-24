@@ -22,23 +22,27 @@ the code; if you find a discrepancy, the code wins.
 
 ```
 ruhzeit/
-├── main.go                          # ~140 LOC entrypoint
+├── main.go                          # entrypoint
 ├── internal/
 │   ├── log/      logger.go          # slog → ~/Library/Logs/Ruhzeit/ruhzeit.log
 │   ├── clock/    clock.go           # Clock interface + System + FakeClock
 │   ├── config/   config.go          # typed nested config
 │   │             duration.go        # Duration JSON marshalling
 │   │             store.go           # atomic load/save + pub/sub
+│   ├── stats/    stats.go           # local ndjson break history + rollups
 │   ├── tips/     tips.go            # exercise-tip catalog
-│   ├── i18n/     i18n.go            # backend message catalogs (en, de)
-│   ├── platform/ platform.go        # OS seam: contracts + capability flags
+│   ├── i18n/     i18n.go            # backend message catalogs (40 languages)
+│   │             messages_gen.go    # generated non-en/de catalogs
+│   ├── update/   update.go          # explicit GitHub release check
+│   ├── version/  version.go         # ldflags-injected release version
+│   ├── platform/ platform.go        # OS seam: contracts, capabilities, health
 │   │             platform_darwin.go # darwin impl -> internal/macos
 │   │             platform_other.go  # Windows/Linux lite: notifications, no-ops
-│   ├── scheduler/state.go           # FSM types
+│   ├── scheduler/state.go           # FSM types, events, typed PauseReason
 │   │             scheduler.go       # actor goroutine
-│   │             scheduler_test.go  # 43 tests w/ FakeClock
+│   │             scheduler_test.go  # 55 tests w/ FakeClock
 │   ├── macos/    bridge.h           # shared C declarations
-│   │             bridge.m           # AppKit / UN / IOKit
+│   │             bridge.m           # AppKit / UN / IOKit / overlay panels
 │   │             cgo_darwin.go      # cgo flags
 │   │             {statusbar,
 │   │              notifications,
@@ -47,14 +51,18 @@ ruhzeit/
 │   │              busy,
 │   │              windows}_darwin.go
 │   │             stubs_other.go     # no-op stubs for !darwin
-│   └── breakapp/ app.go             # Wails-bound facade
+│   └── breakapp/ app.go             # Wails-bound facade, event pump, stats writer
+├── site/                            # dependency-free landing page + demo
 └── frontend/src/
     ├── main.js
     ├── App.vue                      # router (welcome | break | dashboard)
     ├── style.css
+    ├── locales/                     # 40 locale catalogs + index
     ├── lib/
     │   ├── api.js                   # typed Wails RPC wrapper
     │   ├── store.js                 # reactive() store + actions
+    │   ├── i18n.js                  # vue-i18n setup + language resolution
+    │   ├── stats.js                 # pure stats aggregation helpers
     │   └── duration.js              # Go duration ↔ {value, unit}
     ├── composables/
     │   ├── useCountdown.js          # rAF-based countdown
@@ -65,13 +73,15 @@ ruhzeit/
     │   ├── PreferencesView.vue
     │   └── WelcomeView.vue
     └── components/
+        ├── BrandMark.vue
         ├── BreakCountdown.vue
         ├── BreathingGuide.vue
         ├── ExerciseTip.vue
         ├── LongBreakProgress.vue
+        ├── StatsHistory.vue
         ├── StatsRow.vue
         └── preferences/Section{Schedule,Notifications,Display,
-                                WorkingHours,Idle,General}.vue
+                                WorkingHours,Idle,DetectionHealth,General}.vue
 ```
 
 ## Concurrency Model
@@ -140,18 +150,24 @@ through a response channel) or subscribe to `s.Events()`.
 
 `shortsCompleted` increments after every short. When it reaches
 `config.LongEvery`, the *next* break becomes a long break (then the counter
-resets when the long break ends). Bug-for-bug compatibility with the old
-implementation is *not* preserved here — the previous code scheduled long
-breaks at `interval × count` minutes; the new code correctly schedules them
-at `interval` minutes after the threshold short break.
+resets when the long break ends). Busy-detection signals move `Scheduled`
+into `AutoPaused` and automatically resume with the remaining time when the
+signal clears; manual pauses enter `Paused`. `PauseReason` and
+`AutoPauseReason` on the snapshot tell the UI and status bar why the timer
+stopped. The diagram omits the `AutoPaused` branch for brevity.
+
+Bug-for-bug compatibility with the old implementation is *not* preserved
+here — the previous code scheduled long breaks at `interval × count` minutes;
+the new code correctly schedules them at `interval` minutes after the
+threshold short break.
 
 ## Key design choices
 
 ### `Clock` interface
 Production uses `clock.System`; tests use `clock.FakeClock` whose `Advance`
 method drives virtual time deterministically. Every timer the scheduler
-creates goes through this interface. Result: 43 scheduler tests run in
-~1.5s with no `time.Sleep`s.
+creates goes through this interface. Result: 55 scheduler tests run under
+`-race` with no `time.Sleep`s.
 
 ### Config: structured + validated
 `config.Config` is a tree of small structs (`ScheduleConfig`,
@@ -166,10 +182,15 @@ a paused state.
 
 ### Native macOS bridge (almost no AppleScript)
 - **Status bar**: `NSStatusItem` with menu items whose target is a Go
-  callback exported via `//export ruhzeitStatusBarClicked`. No polling.
+  callback exported via `//export ruhzeitStatusBarClicked`. The menu reflects
+  the typed pause reason and live countdown. No polling.
 - **Notifications**: `UNUserNotificationCenter` with action buttons (Skip /
   Postpone). User taps go through `//export ruhzeitNotificationAction`
   straight into the scheduler.
+- **Detection health**: `platform.DetectionHealth` / `RefreshDetection` expose
+  per-signal status (microphone, Now Playing, browser tab) and last-sample
+  metadata to the Preferences → Detection panel; `osascript` failures surface
+  as `unavailable` instead of a silent false.
 - **Frontmost app / activation**: `NSWorkspace`. Returns bundle IDs (more
   reliable than localized names) and uses
   `activateWithOptions:NSApplicationActivateIgnoringOtherApps`.
@@ -180,9 +201,11 @@ a paused state.
   `osascript` URL lookup. A background sampler goroutine refreshes a cached
   reading every 2 s; `BusyState()` is a cheap getter so the scheduler actor
   never blocks on IOKit or `osascript`.
-- **Multi-monitor overlays**: borderless `NSWindow` per non-primary
-  `NSScreen` with a CAGradient background. The Wails main window handles the
-  primary screen; overlays handle the rest.
+- **Multi-monitor overlays**: nonactivating `NSPanel` per target `NSScreen`
+  on every fullscreen Space, raised to `NSScreenSaverWindowLevel` so it covers
+  the menu bar and Dock. Native AppKit draws the countdown, breathing guide,
+  tips, and action buttons (Postpone, +5m, +15m, Skip); clicks route through
+  exported Go callbacks into the scheduler.
 
 All AppKit calls dispatch onto the main queue inside `bridge.m`, so Go
 callers can safely invoke them from any goroutine.
@@ -190,12 +213,23 @@ callers can safely invoke them from any goroutine.
 ### Frontend: backend-driven
 - The store (`lib/store.js`) is a `reactive()` Vue object. There's no Pinia,
   no Vuex — just `import { state, api } from './lib/store'`.
+- User-visible strings go through `vue-i18n` (`lib/i18n.js`, 40 locale files),
+  with RTL direction applied for Arabic, Farsi, Urdu, and Hebrew.
 - The break countdown is driven by `EventBreakTick` events from the
   scheduler. Vue *never* runs its own setInterval for the break — only the
   next-break-in display uses a `useCountdown` composable, and that
   recomputes from wall-clock every animation frame so it survives sleep.
 - Components are small (BreakCountdown, BreathingGuide, ExerciseTip, …) and
   pure — they take props and emit events.
+
+### Break history & stats
+`breakapp` forwards typed break events from the scheduler event pump to a
+non-blocking stats writer goroutine. `internal/stats` owns the append-only
+ndjson log at `~/Library/Application Support/Ruhzeit/stats.ndjson` and keeps
+per-day in-memory rollups. Partial or corrupt trailing lines after a crash
+are ignored on load and repaired on the next append. The bound
+`GetStatsHistory(days)` method feeds the dashboard's 7/30-day chart, streak,
+and breakdown cards; no network or telemetry is involved.
 
 ### Cross-platform seam
 `internal/platform` is the only place the portable core meets the OS. It
@@ -241,20 +275,27 @@ GTK/WebKit and the Windows toolchain.
 ## Testing
 
 ```
-go test -race ./internal/... .   # 56 tests, ~2s
-go vet ./internal/... .          # zero issues
+make check                        # vet, race tests, cross-compiles, frontend lint/test/build
+go test -race ./internal/... .    # 89 Go tests
+go vet ./internal/... .           # zero issues
 GOOS=linux CGO_ENABLED=0 go build -tags purego ./internal/... .  # cross-compile sanity
 GOOS=windows CGO_ENABLED=0 go build ./internal/... .             # cross-compile sanity
 npm --prefix frontend run lint            # frontend ESLint (flat/essential)
+npm --prefix frontend run test            # Vitest unit tests
 npm --prefix frontend run build           # frontend bundle (vite build)
 ```
 
-Coverage by package:
-- `internal/clock` — 4 tests covering fake-clock semantics
-- `internal/config` — 9 tests: defaults, validation, atomic store, pub/sub,
+Coverage highlights:
+- `internal/clock` — fake-clock semantics
+- `internal/config` — defaults, validation, atomic store, migration,
   working-hours predicate
-- `internal/scheduler` — 43 tests: every transition, postpone, pause,
-  natural breaks, working-hours deferral, config changes mid-flight
+- `internal/scheduler` — 55 tests: every transition, postpone/snooze, pause
+  reasons, auto-pause, natural breaks, working-hours deferral, config changes
+- `internal/stats` — persistence, daily rollover, history windows, corrupt
+  trailing-line recovery
+- `internal/platform` — overlay/action parity and capability flags
+- `frontend` — Vitest tests for store wiring, stats helpers, chart/row
+  components, breathing guide, detection health, and i18n
 
 The scheduler tests are the most valuable test suite in the project — they
 exercise every state transition without ever calling `time.Sleep`. If a
@@ -278,12 +319,12 @@ Common changes:
   always-on-top NSWindow tracked to the cursor; would live in `macos`.
 - **Focus/Do Not Disturb integration** — there's no public macOS API for
   this; possible workarounds use private symbols or scriptableness.
-- **Statistics persistence** — currently in-memory only. Would add a
-  `internal/stats` package that writes ndjson to
-  `~/Library/Application Support/Ruhzeit/stats.log`.
 - **Custom exercises UI** — the `tips.Catalog` already supports `Add` /
-  `Remove`; just need a frontend section.
-- **Windows/Linux tray and busy detection** — the lite build ships without
-  them. A tray needs a real `StatusBar` implementation: a systray library on
-  Windows, and on Linux a sidecar process, because a second GTK main loop
-  conflicts with the one Wails owns.
+  `Remove`; just need a frontend section (issue #94).
+- **Windows/Linux tray, idle detection, launch at login, and notification
+  actions** — the lite build ships without them. A tray needs a real
+  `StatusBar` implementation: a systray library on Windows, and on Linux a
+  sidecar process, because a second GTK main loop conflicts with the one
+  Wails owns (issues #102–#104).
+- **Automatic update checks** — the existing update check is explicit and
+  manual; opt-in background checks need a config flag and UI (issue #99).

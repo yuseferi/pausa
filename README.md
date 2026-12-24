@@ -29,6 +29,7 @@
 
 <p align="center">
   <a href="https://yuseferi.github.io/ruhzeit/">Website</a> &middot;
+  <a href="https://yuseferi.github.io/ruhzeit/#demo">30-second demo</a> &middot;
   <a href="#install">Install</a> &middot;
   <a href="#why-ruhzeit">Why Ruhzeit</a> &middot;
   <a href="#screenshots">Screenshots</a> &middot;
@@ -71,7 +72,7 @@ each with a matching `.sha256`:
 
 ```bash
 # Linux
-tar -xzf ruhzeit-1.9.0-linux-amd64.tar.gz && ./ruhzeit
+tar -xzf ruhzeit-<version>-linux-amd64.tar.gz && ./ruhzeit
 ```
 
 Windows 10/11 ships the WebView2 runtime Ruhzeit needs. The Linux build links
@@ -161,20 +162,27 @@ Ruhzeit automatically pauses the countdown while you're busy, so meeting time is
 - System media playback (Now Playing)
 - Frontmost browser video and meeting pages, including muted YouTube and Google Meet
 
-The timer resumes automatically when you're free again. See [Busy Detection in Detail](#busy-detection-in-detail).
+The timer resumes automatically when you're free again. Preferences → Detection shows per-signal status (microphone, Now Playing, browser tab) with a **Test detection** action so you can verify what's being seen. See [Busy Detection in Detail](#busy-detection-in-detail).
 
 ### Fullscreen and Multi-Monitor Overlays
 
 - Native macOS `NSPanel` overlays that render on top of fullscreen Spaces
 - Option to cover every monitor or only the active screen
 - Choose between fullscreen mode or a compact centered card
-- Overlay actions: Skip and Postpone
+- Overlay actions: Postpone, quick-snooze **+5m** / **+15m**, and Skip
+- Guided box-breathing ring and exercise tips on long breaks
 
 ### Wellness Guidance
 
 - Eye, stretch, movement, and breathing tips during breaks
 - Guided breathing exercise for long breaks
-- Long-break progress indicator and simple daily stats
+- Long-break progress indicator and daily break summary
+
+### History & Insights
+
+- Persistent local break history with **7-day** and **30-day** charts
+- Current streak, daily breakdown (taken, natural, skipped, postponed), and total break time
+- History is stored locally in `~/Library/Application Support/Ruhzeit/stats.ndjson`
 
 ### Native macOS Integration
 
@@ -321,11 +329,16 @@ Yes. Break overlays are native panels that render above fullscreen Spaces, and c
 
 ## Roadmap
 
+- Firefox support for muted-tab detection ([#93](https://github.com/yuseferi/ruhzeit/issues/93))
 - Background browser-tab media detection
-- Firefox support for muted-tab detection
-- Richer stats and history view
-- More configurable break styles and sounds
-- Code signing and notarized distribution
+- First-run guided setup with rhythm presets and break preview ([#97](https://github.com/yuseferi/ruhzeit/issues/97))
+- Accessibility pass for the break overlay and preferences ([#98](https://github.com/yuseferi/ruhzeit/issues/98))
+- Opt-in automatic update checks and update banner ([#99](https://github.com/yuseferi/ruhzeit/issues/99))
+- Custom exercise and break-tip editor ([#94](https://github.com/yuseferi/ruhzeit/issues/94))
+- Break sounds, end-of-break cues, and ambient audio ([#95](https://github.com/yuseferi/ruhzeit/issues/95))
+- Additional break-screen styles ([#96](https://github.com/yuseferi/ruhzeit/issues/96))
+- Windows/Linux tray, idle detection, launch at login, and notification actions ([#102](https://github.com/yuseferi/ruhzeit/issues/102), [#103](https://github.com/yuseferi/ruhzeit/issues/103), [#104](https://github.com/yuseferi/ruhzeit/issues/104))
+- Code signing and notarized distribution (see [`NOTARIZATION.md`](NOTARIZATION.md))
 
 Have an idea or a bug to report? [Open an issue](https://github.com/yuseferi/ruhzeit/issues) — feature requests are welcome.
 
@@ -408,13 +421,19 @@ ruhzeit/
 │   ├── breakapp/      # Wails-bound app facade
 │   ├── clock/         # Clock abstraction (+ fake clock for tests)
 │   ├── config/        # Config model and persistence
+│   ├── i18n/          # Backend message catalogs (40 languages)
 │   ├── log/           # slog logger setup
 │   ├── macos/         # AppKit / CoreAudio / MediaRemote bridge
+│   ├── platform/      # OS seam and capability flags
 │   ├── scheduler/     # Actor-based break scheduler + tests
-│   └── tips/          # Wellness tips catalog
+│   ├── stats/         # Persistent local break history
+│   ├── tips/          # Wellness tips catalog
+│   ├── update/        # Explicit GitHub release update check
+│   └── version/       # Injected release version
 ├── frontend/
 │   └── src/
-│       ├── lib/       # API client + reactive store
+│       ├── lib/       # API client, reactive store, i18n, stats
+│       ├── locales/   # 40 translation catalogs
 │       ├── views/     # Dashboard, break, preferences, welcome
 │       ├── components/
 │       └── composables/
@@ -487,9 +506,9 @@ docs: update Homebrew install instructions
 
 ### Signing & notarization
 
-Release builds are codesigned and notarized when the Apple secrets are
-configured, so users no longer hit the Gatekeeper warning. Setup and the full
-secret list are documented in [`NOTARIZATION.md`](NOTARIZATION.md).
+Release builds are signed and notarized when the Apple Developer/notary secrets
+are configured; otherwise the workflow falls back to an unsigned build. Setup
+and the full secret list are documented in [`NOTARIZATION.md`](NOTARIZATION.md).
 
 ---
 
