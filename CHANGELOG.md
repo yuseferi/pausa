@@ -1,3 +1,9 @@
+## [2.1.0](https://github.com/yuseferi/ruhzeit/compare/v2.0.0...v2.1.0) (2026-12-24)
+
+### Features
+
+* **icon:** new Ruhzeit horizon app icon ([6454082](https://github.com/yuseferi/ruhzeit/commit/645408277d284a162f07df454c95f847461ff65d))
+
 ## [2.0.0](https://github.com/yuseferi/ruhzeit/compare/v1.9.5...v2.0.0) (2026-12-24)
 
 ### ⚠ BREAKING CHANGES
