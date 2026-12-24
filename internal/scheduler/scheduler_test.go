@@ -101,15 +101,18 @@ func newHarnessAt(t *testing.T, start time.Time, modify func(*config.Config)) *t
 }
 
 // drain pulls all events currently buffered on the channel into h.events.
-// It also yields briefly so the actor can react to clock advances.
+// It also waits briefly so the actor can react to clock advances and commands.
+// The first wait is longer because the actor goroutine may not have been
+// scheduled yet under -race on a loaded CI runner; once events start flowing,
+// a shorter quiet period catches cascades (e.g. notify -> break -> tick).
 func (h *testHarness) drain() {
-	// Yield repeatedly: the actor may emit events in cascades (e.g.
-	// notify -> break -> tick).
-	for i := 0; i < 50; i++ {
+	quiet := 250 * time.Millisecond
+	for i := 0; i < 200; i++ {
 		select {
 		case ev := <-h.sched.Events():
 			h.events = append(h.events, ev)
-		case <-time.After(5 * time.Millisecond):
+			quiet = 20 * time.Millisecond
+		case <-time.After(quiet):
 			return
 		}
 	}
