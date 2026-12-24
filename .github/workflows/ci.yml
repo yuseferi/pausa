@@ -12,7 +12,10 @@ permissions:
 jobs:
   go:
     name: Go build, vet & test
-    runs-on: macos-latest
+    # The arm64 macos-latest pool has been capacity-constrained (jobs wait
+    # >15m and are cancelled before starting). Pin to the Intel pool; the Go
+    # toolchain cross-compiles both macOS architectures there.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,7 +61,10 @@ jobs:
 
   frontend:
     name: Frontend build
-    runs-on: macos-latest
+    # The arm64 macos-latest pool has been capacity-constrained (jobs wait
+    # >15m and are cancelled before starting). Pin to the Intel pool; the Go
+    # toolchain cross-compiles both macOS architectures there.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
         with:
@@ -216,7 +222,10 @@ jobs:
 
   lint:
     name: golangci-lint
-    runs-on: macos-latest
+    # The arm64 macos-latest pool has been capacity-constrained (jobs wait
+    # >15m and are cancelled before starting). Pin to the Intel pool; the Go
+    # toolchain cross-compiles both macOS architectures there.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
         with:

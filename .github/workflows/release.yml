@@ -17,7 +17,10 @@ permissions:
 jobs:
   build-macos:
     name: Build macOS ${{ matrix.arch }} app bundle
-    runs-on: macos-latest
+    # The arm64 macos-latest pool has been capacity-constrained (jobs wait
+    # >15m and are cancelled before starting). Pin to the Intel pool; the Go
+    # toolchain cross-compiles both macOS architectures there.
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
