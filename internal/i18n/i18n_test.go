@@ -1,6 +1,10 @@
 package i18n
 
-import "testing"
+import (
+	"testing"
+
+	"ruhzeit/internal/config"
+)
 
 func TestResolve(t *testing.T) {
 	cases := []struct{ pref, system, want string }{
@@ -8,7 +12,8 @@ func TestResolve(t *testing.T) {
 		{"en", "de", "en"},
 		{"system", "de", "de"},
 		{"system", "en", "en"},
-		{"system", "fr", "en"},
+		{"system", "fr", "fr"},
+		{"system", "xx", "en"},
 		{"", "de", "de"},
 		{"bogus", "de", "de"},
 	}
@@ -37,13 +42,22 @@ func TestTmFallbackAndPlaceholders(t *testing.T) {
 
 func TestCatalogKeyParity(t *testing.T) {
 	en := messages["en"]
-	de := messages["de"]
-	if len(en) != len(de) {
-		t.Fatalf("en keys=%d de keys=%d", len(en), len(de))
+	if len(config.SupportedLanguages) < 40 {
+		t.Fatalf("expected at least 40 supported languages, got %d", len(config.SupportedLanguages))
 	}
-	for k := range en {
-		if _, ok := de[k]; !ok {
-			t.Errorf("missing German key %q", k)
+	for _, lang := range config.SupportedLanguages {
+		cat, ok := messages[lang]
+		if !ok {
+			t.Errorf("missing catalog for %q", lang)
+			continue
+		}
+		if len(cat) != len(en) {
+			t.Errorf("%s keys=%d, want %d", lang, len(cat), len(en))
+		}
+		for k := range en {
+			if _, ok := cat[k]; !ok {
+				t.Errorf("%s missing key %q", lang, k)
+			}
 		}
 	}
 }

@@ -4,6 +4,7 @@
 package config
 
 import (
+	"strings"
 	"time"
 )
 
@@ -102,21 +103,64 @@ const (
 	LanguageGerman  = "de"
 )
 
-// SupportedLanguages lists explicit language overrides that have translations.
-var SupportedLanguages = []string{LanguageEnglish, LanguageGerman}
+// SupportedLanguages lists language codes that have translations. "system"
+// is the auto-detect option and is handled separately.
+var SupportedLanguages = []string{
+	"en", "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "uk",
+	"tr", "ja", "ko", "zh-CN", "zh-TW", "ar", "hi", "bn", "id", "ms",
+	"vi", "th", "fa", "ur", "mr", "te", "ta", "sw", "fil", "ro",
+	"el", "cs", "sv", "hu", "da", "fi", "no", "he", "bg", "hr",
+}
+
+// IsSupportedLanguage reports whether lang is an explicit translated locale.
+func IsSupportedLanguage(lang string) bool {
+	for _, s := range SupportedLanguages {
+		if lang == s {
+			return true
+		}
+	}
+	return false
+}
 
 // NormalizeLanguage maps any stored/requested language to a supported value.
 // Unknown or empty values fall back to "system".
 func NormalizeLanguage(lang string) string {
-	if lang == LanguageSystem {
-		return LanguageSystem
-	}
-	for _, s := range SupportedLanguages {
-		if lang == s {
-			return lang
-		}
+	if lang == LanguageSystem || IsSupportedLanguage(lang) {
+		return lang
 	}
 	return LanguageSystem
+}
+
+// NormalizeSystemLanguage maps an OS locale tag (e.g. "de-DE", "zh-Hans-CN",
+// "pt_BR", "en_US") onto one of the supported language codes.
+func NormalizeSystemLanguage(raw string) string {
+	r := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(raw), "_", "-"))
+	if r == "" {
+		return LanguageEnglish
+	}
+	if strings.HasPrefix(r, "zh") {
+		if strings.Contains(r, "hant") || strings.Contains(r, "tw") || strings.Contains(r, "hk") || strings.Contains(r, "mo") {
+			return "zh-TW"
+		}
+		return "zh-CN"
+	}
+	if strings.HasPrefix(r, "fil") || r == "tl" || strings.HasPrefix(r, "tl-") {
+		return "fil"
+	}
+	if strings.HasPrefix(r, "nb") || strings.HasPrefix(r, "nn") || r == "no" || strings.HasPrefix(r, "no-") {
+		return "no"
+	}
+	if strings.HasPrefix(r, "iw") || strings.HasPrefix(r, "he") {
+		return "he"
+	}
+	base := r
+	if i := strings.IndexByte(r, '-'); i >= 0 {
+		base = r[:i]
+	}
+	if IsSupportedLanguage(base) {
+		return base
+	}
+	return LanguageEnglish
 }
 
 // GeneralConfig holds miscellaneous settings.

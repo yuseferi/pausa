@@ -184,9 +184,9 @@ The timer resumes automatically when you're free again. See [Busy Detection in D
 
 ### Language Support
 
-- **English and Deutsch** out of the box, with the UI, menu bar, notifications, break overlays, and built-in tips all translated
-- **Language selector** in Preferences → General with **System default** (auto-detects your macOS language) plus explicit English/Deutsch options
-- Changes apply immediately after saving; more languages can be added through the locale catalogs
+- **40 languages** out of the box, with the UI, menu bar, notifications, break overlays, and built-in tips translated
+- **Language selector** in Preferences → General with **System default** (auto-detects your macOS/OS language) plus explicit language choices (العربية, বাংলা, Čeština, Dansk, Deutsch, Ελληνικά, English, Español, فارسی, Suomi, Filipino, Français, हिन्दी, Hrvatski, Magyar, Bahasa Indonesia, Italiano, 日本語, 한국어, मराठी, Bahasa Melayu, Nederlands, Norsk, Polski, Português, Română, Русский, Svenska, Kiswahili, தமிழ், తెలుగు, ไทย, Türkçe, Українська, اردو, Tiếng Việt, 简体中文, 繁體中文, עברית)
+- Changes apply immediately after saving; RTL languages switch layout direction automatically
 
 ---
 
@@ -247,7 +247,7 @@ All settings are editable through the Preferences UI. Key options include:
 | **Display** | Theme, fullscreen overlays, all-monitors mode, exercise tips, breathing guide, accent color |
 | **Working Hours** | Enable/disable, weekday selection, start and end times |
 | **Idle & Busy** | Pause when idle, idle threshold, natural breaks, meeting/video detection, media counts as activity |
-| **Language** | System default (auto-detect), English, Deutsch |
+| **Language** | System default (auto-detect) or any of 40 supported languages |
 
 ---
 

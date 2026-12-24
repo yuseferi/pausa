@@ -8,14 +8,19 @@ import (
 	"ruhzeit/internal/config"
 )
 
+// Supports language codes returned by the OS locale.
+func IsSupportedLanguage(lang string) bool {
+	for _, s := range config.SupportedLanguages {
+		if lang == s {
+			return true
+		}
+	}
+	return false
+}
+
 // Supported returns whether lang has a backend catalog.
 func Supported(lang string) bool {
-	switch lang {
-	case config.LanguageEnglish, config.LanguageGerman:
-		return true
-	default:
-		return false
-	}
+	return IsSupportedLanguage(lang)
 }
 
 // Resolve turns a stored preference ("system", "en", "de") and the detected
@@ -50,6 +55,14 @@ func Tf(lang, key string, vals map[string]string) string {
 		out = strings.ReplaceAll(out, "{"+k+"}", v)
 	}
 	return out
+}
+
+func init() {
+	for lang, cat := range generatedMessages {
+		if _, ok := messages[lang]; !ok {
+			messages[lang] = cat
+		}
+	}
 }
 
 var messages = map[string]map[string]string{

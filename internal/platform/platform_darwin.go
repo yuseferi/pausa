@@ -5,6 +5,7 @@ package platform
 import (
 	"context"
 
+	"ruhzeit/internal/config"
 	"ruhzeit/internal/macos"
 )
 
@@ -170,8 +171,10 @@ func NewBusySource() BusySource {
 	return darwinBusySource{inner: macos.NewBusySource()}
 }
 
-// SystemLanguage reports the OS preferred language as a short code ("en", "de").
-func SystemLanguage() string { return macos.SystemLanguage() }
+// SystemLanguage reports the OS preferred language as a supported code.
+func SystemLanguage() string {
+	return config.NormalizeSystemLanguage(macos.SystemLanguage())
+}
 
 // NewIdleSource returns the macOS idle probe.
 func NewIdleSource() IdleSource { return macos.IdleSource{} }

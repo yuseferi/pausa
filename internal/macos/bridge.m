@@ -559,18 +559,17 @@ double ruhzeit_idle_seconds(void) {
     }
 }
 
-int ruhzeit_system_language_code(void) {
+char *ruhzeit_system_language(void) {
     @try {
         NSArray<NSString *> *langs = [NSLocale preferredLanguages];
         NSString *first = langs.count > 0 ? langs[0] : @"en";
-        if (first.length >= 2) {
-            NSString *code = [[first substringToIndex:2] lowercaseString];
-            if ([code isEqualToString:@"de"]) return 2;
-        }
+        if (first.length == 0) first = @"en";
+        const char *cstr = [first UTF8String];
+        if (cstr != NULL) return strdup(cstr);
     } @catch (NSException *e) {
         NSLog(@"ruhzeit: system_language exception: %@", e);
     }
-    return 1;
+    return strdup("en");
 }
 
 // Busy detection -------------------------------------------------------------

@@ -6,10 +6,11 @@ import (
 	"context"
 	"log/slog"
 	"os"
-	"strings"
 	"time"
 
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+
+	"ruhzeit/internal/config"
 )
 
 // This file provides the baseline implementation for platforms without a
@@ -104,11 +105,11 @@ func NewBusySource() BusySource { return nopBusy{} }
 // SystemLanguage reports the preferred language from the process locale.
 func SystemLanguage() string {
 	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
-		if v := os.Getenv(key); strings.HasPrefix(strings.ToLower(v), "de") {
-			return "de"
+		if v := os.Getenv(key); v != "" {
+			return config.NormalizeSystemLanguage(v)
 		}
 	}
-	return "en"
+	return config.LanguageEnglish
 }
 
 type nopIdle struct{}

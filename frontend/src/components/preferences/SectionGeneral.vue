@@ -3,14 +3,15 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { api, state } from '../../lib/store'
+import { LANGUAGE_OPTIONS, languageName } from '../../lib/i18n'
 
 const { t } = useI18n()
 const model = defineModel({ required: true })
+const languages = LANGUAGE_OPTIONS
 
-const systemLanguageLabel = computed(() => {
-  const code = state.systemLanguage || 'en'
-  return t('prefs.general.languageSystemDetected', { language: t(`languages.${code}`) })
-})
+const systemLanguageLabel = computed(() =>
+  t('prefs.general.languageSystemDetected', { language: languageName(state.systemLanguage || 'en') })
+)
 
 // The rows below are hidden when their capability is false, so the note has to
 // appear whenever at least one of them is missing rather than keying off a
@@ -69,8 +70,7 @@ const openReleases = () => {
       </span>
       <select class="field__select" v-model="model.language">
         <option value="system">{{ systemLanguageLabel }}</option>
-        <option value="en">{{ t('prefs.general.languageEnglish') }}</option>
-        <option value="de">{{ t('prefs.general.languageGerman') }}</option>
+        <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ lang.name }}</option>
       </select>
     </label>
 

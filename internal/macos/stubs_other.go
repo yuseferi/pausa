@@ -10,6 +10,8 @@ import "time"
 // SystemLanguage returns the user's preferred language as a short code.
 func SystemLanguage() string { return "en" }
 
+// (non-darwin callers normalize via config.NormalizeSystemLanguage)
+
 type MenuTag int
 type StatusIconState int
 

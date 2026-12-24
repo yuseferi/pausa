@@ -57,6 +57,12 @@ void ruhzeit_statusbar_remove(void);
 // allocated UTF-8 C string. Caller must free(). Returns NULL on failure.
 char *ruhzeit_workspace_frontmost_app(void);
 
+// System language -----------------------------------------------------------
+
+// Returns the user's preferred language as a newly allocated BCP-47 tag
+// (e.g. "de-DE", "zh-Hans-CN"), or "en" on failure. Caller must free().
+char *ruhzeit_system_language(void);
+
 // Activates the application with the given bundle identifier or localized
 // name (tries bundleID first). Returns 1 on success, 0 on failure.
 int ruhzeit_workspace_activate(const char *identifier);
@@ -92,10 +98,6 @@ void ruhzeit_notify_post(const char *title, const char *body, int withActions, i
 // Returns the number of seconds since the last user input event (mouse or
 // keyboard). Returns 0 on error.
 double ruhzeit_idle_seconds(void);
-
-// Int preferred language code. Returns 1 for English (fallback) and 2 for
-// German, based on the user's macOS preferred-language list.
-int ruhzeit_system_language_code(void);
 
 // Busy detection -------------------------------------------------------------
 
