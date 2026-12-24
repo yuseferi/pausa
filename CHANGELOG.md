@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/yuseferi/ruhzeit/compare/v2.1.0...v2.2.0) (2026-12-24)
+
+### Features
+
+* **i18n:** add English and German language support with language picker ([b4e62af](https://github.com/yuseferi/ruhzeit/commit/b4e62af0d53e3c259b2fc58d24a4bd5b1749cbf2))
+
 ## [2.1.0](https://github.com/yuseferi/ruhzeit/compare/v2.0.0...v2.1.0) (2026-12-24)
 
 ### Features
