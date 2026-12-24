@@ -9,15 +9,22 @@
 </p>
 
 <p align="center">
+  <strong>Private by design:</strong> no account, no telemetry, no analytics, no crash reporting,
+  and no automatic network requests — <strong>your data never leaves your Mac</strong>.
+  <a href="PRIVACY.md">Read the privacy policy</a>.
+</p>
+
+<p align="center">
   <a href="https://github.com/yuseferi/ruhzeit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuseferi/ruhzeit?color=0ea5e9&label=release"></a>
   <a href="https://github.com/yuseferi/ruhzeit/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/yuseferi/ruhzeit?color=0ea5e9"></a>
+  <img alt="Privacy: no telemetry, local-only" src="https://img.shields.io/badge/privacy-no%20telemetry%20%C2%B7%20local--only-0f766e">
   <img alt="Platform: macOS, Windows, Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-111111?logo=apple&logoColor=white">
   <a href="https://github.com/yuseferi/ruhzeit/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/yuseferi/ruhzeit/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/yuseferi/ruhzeit/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/yuseferi/ruhzeit?style=social"></a>
 </p>
 
 <p align="center">
-  Native macOS menu-bar app · Built with Go, Wails, AppKit &amp; Vue · No account, no telemetry, everything local
+  Native macOS menu-bar app · Built with Go, Wails, AppKit &amp; Vue · No account, no telemetry, no data collection — everything stays local
 </p>
 
 <p align="center">
@@ -27,6 +34,7 @@
   <a href="#screenshots">Screenshots</a> &middot;
   <a href="#features">Features</a> &middot;
   <a href="#busy-detection-in-detail">Busy detection</a> &middot;
+  <a href="PRIVACY.md">Privacy</a> &middot;
   <a href="#configuration">Configuration</a> &middot;
   <a href="#development">Development</a>
 </p>
@@ -106,7 +114,7 @@ On top of that:
 
 - **Respects your hours** — breaks only fire on the days and times you choose.
 - **Counts natural breaks** — real away-from-keyboard time is credited, so you aren't nagged right after a walk.
-- **Private by default** — no account, no telemetry, and no automatic network calls; the only request is the update check you trigger (see [Privacy](#privacy)).
+- **Private by design** — no account, no telemetry, no analytics, no crash reporting, no data collection, and no automatic network calls; the only request is the update check you trigger (see [Privacy](PRIVACY.md)).
 - **Menu-bar native** — a small, responsive status item; it stays out of your Dock and out of your way.
 
 ---
@@ -238,11 +246,15 @@ All settings are editable through the Preferences UI. Key options include:
 
 ## Privacy
 
+**Ruhzeit does not collect any data.** Full details: [`PRIVACY.md`](PRIVACY.md).
+
 Ruhzeit runs entirely on your Mac:
 
 - **No account** and no sign-in
-- **No analytics or telemetry**
-- **No automatic network requests** — configuration and logs stay on disk. The only network call is the optional "Check for updates" action, which runs once, only when you click it.
+- **No data collection** — no analytics, telemetry, crash reporting, ads, or tracking SDKs
+- **Nothing is collected or sent automatically** — no background or automatic network requests
+- **The only network call is optional** — "Check for updates" queries GitHub Releases once, only when you click it, and sends no personal data
+- **Everything stays on disk, locally** — settings, break history, and logs live under `~/Library/Application Support/Ruhzeit/` and `~/Library/Logs/Ruhzeit/`; you can inspect or delete them anytime
 - **Busy detection is local** — it checks whether the microphone is *in use* (not the audio itself), system media state, and (only for the frontmost browser) the active tab URL. None of it leaves your machine.
 
 ---
@@ -279,7 +291,7 @@ This is a deliberate first step: the portable core, config format and UI are sha
 No. It uses public system APIs plus a short, read-only AppleScript lookup for the frontmost browser's active tab URL. It never records your screen or keystrokes.
 
 **Does it collect any data?**
-No. There is no telemetry. Ruhzeit makes no automatic network requests; the only one is the update check you trigger — see [Privacy](#privacy).
+No. Ruhzeit does not collect, transmit, sell, or share any personal data. There is no telemetry, no analytics, no crash reporting, and no tracking. Ruhzeit makes no automatic network requests; the only one is the update check you trigger — see [`PRIVACY.md`](PRIVACY.md).
 
 **Will it interrupt me during a call?**
 No. Microphone use auto-pauses the schedule, and the countdown resumes when the call ends.
@@ -487,6 +499,7 @@ Contributions, ideas, and bug reports are welcome. Please open an issue or pull 
 ## Links
 
 - **Website:** <https://yuseferi.github.io/ruhzeit/>
+- **Privacy policy:** [`PRIVACY.md`](PRIVACY.md)
 - **Repository:** <https://github.com/yuseferi/ruhzeit>
 - **Issues:** <https://github.com/yuseferi/ruhzeit/issues>
 - **Releases:** <https://github.com/yuseferi/ruhzeit/releases>

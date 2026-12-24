@@ -46,7 +46,7 @@
       <a class="btn btn--ghost" href="https://github.com/yuseferi/ruhzeit/releases/latest">Download .zip</a>
     </div>
     <code class="hero__cmd">$ brew install --cask yuseferi/ruhzeit/ruhzeit</code>
-    <p class="hero__note">Free &amp; open source · Apple silicon &amp; Intel · no account, no telemetry</p>
+    <p class="hero__note">Free &amp; open source · Apple silicon &amp; Intel · no account, no telemetry, no data collection</p>
   </div>
 </header>
 
@@ -91,8 +91,8 @@
         <p>Breaks only fire on the days and times you choose, and real away-from-keyboard time counts as a natural break so you aren’t nagged after a walk.</p>
       </div>
       <div class="card">
-        <h3>Private by default</h3>
-        <p>No account, no telemetry, and no automatic network calls — the only request is the update check you trigger. Busy detection runs locally on your Mac. <a href="#privacy">Read more</a>.</p>
+        <h3>Private by design</h3>
+        <p><strong>Ruhzeit does not collect any data.</strong> No account, no telemetry, no analytics, no crash reporting, and no automatic network requests — the only request is the update check you trigger. Busy detection runs locally on your Mac. <a href="https://github.com/yuseferi/ruhzeit/blob/main/PRIVACY.md">Read the privacy policy</a>.</p>
       </div>
     </div>
   </div>
@@ -155,11 +155,14 @@
     <h2 class="section__title">Privacy</h2>
     <div class="panel">
       <ul class="checklist">
-        <li><strong>No account</strong> and no sign-in.</li>
-        <li><strong>No analytics or telemetry.</strong></li>
-        <li><strong>No automatic network requests</strong> — configuration and logs stay on disk. The only network call is the optional "Check for updates" action, run once and only when you click it.</li>
+        <li><strong>We do not collect any data.</strong> No accounts, no telemetry, no analytics, no crash reporting, no advertising, and no tracking SDKs.</li>
+        <li><strong>No automatic network requests</strong> — nothing is sent at launch, in the background, or while you use the app. The only network call is the optional “Check for updates” action, run once and only when you click it.</li>
+        <li><strong>Everything stays on your Mac</strong> — settings, break history, and logs live locally under <code>~/Library/Application Support/Ruhzeit/</code> and <code>~/Library/Logs/Ruhzeit/</code>. You can inspect or delete them anytime.</li>
         <li><strong>Local busy detection</strong> — it checks whether the microphone is <em>in use</em> (not the audio itself), system media state, and only the frontmost browser’s active tab URL. None of it leaves your machine.</li>
       </ul>
+      <p class="section__lead" style="margin-top: 16px">
+        <a href="https://github.com/yuseferi/ruhzeit/blob/main/PRIVACY.md">Read the full privacy policy →</a>
+      </p>
     </div>
   </div>
 </section>
@@ -173,7 +176,7 @@
     </details>
     <details class="faq">
       <summary>Does it collect any data?</summary>
-      <p>No. There is no telemetry. Ruhzeit makes no automatic network requests; the only one is the update check you trigger.</p>
+      <p><strong>No.</strong> Ruhzeit does not collect, transmit, sell, or share any personal data. There is no telemetry, no analytics, no crash reporting, and no tracking. Ruhzeit makes no automatic network requests; the only one is the update check you trigger. <a href="https://github.com/yuseferi/ruhzeit/blob/main/PRIVACY.md">Read the full privacy policy</a>.</p>
     </details>
     <details class="faq">
       <summary>Will it interrupt me during a call?</summary>
@@ -222,6 +225,7 @@
   <div class="wrap">
     <p>
       <a href="https://github.com/yuseferi/ruhzeit">Repository</a> ·
+      <a href="https://github.com/yuseferi/ruhzeit/blob/main/PRIVACY.md">Privacy</a> ·
       <a href="https://github.com/yuseferi/ruhzeit/issues">Issues</a> ·
       <a href="https://github.com/yuseferi/ruhzeit/releases">Releases</a> ·
       <a href="https://github.com/yuseferi/ruhzeit/blob/main/LICENSE">MIT License</a>

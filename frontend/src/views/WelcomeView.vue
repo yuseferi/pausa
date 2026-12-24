@@ -15,7 +15,12 @@ import { completeWelcome } from '../lib/store'
         <li><span>👁️</span> Rest your eyes every 10 minutes</li>
         <li><span>🧘</span> Take a longer break every 30 minutes</li>
         <li><span>🌿</span> Pauses when you step away</li>
+        <li><span>🔒</span> No account, no telemetry — everything stays on your Mac</li>
       </ul>
+
+      <p class="welcome__privacy">
+        Ruhzeit does not collect any data. No analytics, no tracking, no automatic network requests.
+      </p>
 
       <button class="btn btn--primary btn--lg" @click="completeWelcome">
         Get started
@@ -63,6 +68,12 @@ import { completeWelcome } from '../lib/store'
 }
 .welcome__features li:last-child { border-bottom: none; }
 .welcome__features span { font-size: 22px; }
+.welcome__privacy {
+  font-size: 12px;
+  opacity: 0.82;
+  max-width: 320px;
+  margin-top: -8px;
+}
 
 .btn--primary {
   background: white;
