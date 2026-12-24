@@ -1,3 +1,9 @@
+## [2.3.0](https://github.com/yuseferi/ruhzeit/compare/v2.2.0...v2.3.0) (2026-12-24)
+
+### Features
+
+* **i18n:** expand language support to 40 languages ([92ff9a4](https://github.com/yuseferi/ruhzeit/commit/92ff9a422a32b31583497dc41b002a75d68ab116))
+
 ## [2.2.0](https://github.com/yuseferi/ruhzeit/compare/v2.1.0...v2.2.0) (2026-12-24)
 
 ### Features
