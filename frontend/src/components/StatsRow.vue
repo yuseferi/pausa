@@ -6,19 +6,19 @@ defineProps({ stats: { type: Object, required: true } })
   <div class="stats">
     <div class="stat">
       <div class="stat__value">{{ stats.breaksTaken }}</div>
-      <div class="stat__label">Taken</div>
+      <div class="stat__label">{{ $t('stats.taken') }}</div>
     </div>
     <div class="stat">
       <div class="stat__value">{{ stats.naturalBreaks }}</div>
-      <div class="stat__label">Natural</div>
+      <div class="stat__label">{{ $t('stats.natural') }}</div>
     </div>
     <div class="stat">
       <div class="stat__value">{{ stats.breaksPostponed }}</div>
-      <div class="stat__label">Postponed</div>
+      <div class="stat__label">{{ $t('stats.postponed') }}</div>
     </div>
     <div class="stat stat--muted">
       <div class="stat__value">{{ stats.breaksSkipped }}</div>
-      <div class="stat__label">Skipped</div>
+      <div class="stat__label">{{ $t('stats.skipped') }}</div>
     </div>
   </div>
 </template>

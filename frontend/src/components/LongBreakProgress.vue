@@ -8,7 +8,7 @@ defineProps({
 <template>
   <div class="progress">
     <div class="progress__label">
-      {{ completed }} of {{ total }} short breaks until long break
+      {{ $t('progress.label', { completed, total }) }}
     </div>
     <div class="progress__dots">
       <span

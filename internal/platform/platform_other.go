@@ -5,6 +5,8 @@ package platform
 import (
 	"context"
 	"log/slog"
+	"os"
+	"strings"
 	"time"
 
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
@@ -98,6 +100,16 @@ func (nopBusy) Close()                            {}
 
 // NewBusySource returns a source that never reports busy.
 func NewBusySource() BusySource { return nopBusy{} }
+
+// SystemLanguage reports the preferred language from the process locale.
+func SystemLanguage() string {
+	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(key); strings.HasPrefix(strings.ToLower(v), "de") {
+			return "de"
+		}
+	}
+	return "en"
+}
 
 type nopIdle struct{}
 

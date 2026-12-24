@@ -19,31 +19,31 @@ const postponeLongMin  = num('postponeLong', toMinutes, fromMinutes)
 
 <template>
   <section class="section">
-    <h3 class="section__title">Short breaks</h3>
+    <h3 class="section__title">{{ $t('prefs.schedule.shortBreaks') }}</h3>
     <label class="field">
-      <span class="field__label">Interval (minutes)</span>
+      <span class="field__label">{{ $t('prefs.schedule.interval') }}</span>
       <input class="field__input" type="number" min="1" max="240" v-model.number="shortIntervalMin" />
     </label>
     <label class="field">
-      <span class="field__label">Duration (seconds)</span>
+      <span class="field__label">{{ $t('prefs.schedule.durationSec') }}</span>
       <input class="field__input" type="number" min="5" max="600" v-model.number="shortDurationSec" />
     </label>
     <label class="field">
-      <span class="field__label">Postpone (minutes)</span>
+      <span class="field__label">{{ $t('prefs.schedule.postponeMin') }}</span>
       <input class="field__input" type="number" min="1" max="60" v-model.number="postponeShortMin" />
     </label>
 
-    <h3 class="section__title">Long breaks</h3>
+    <h3 class="section__title">{{ $t('prefs.schedule.longBreaks') }}</h3>
     <label class="field">
-      <span class="field__label">After every N short breaks</span>
+      <span class="field__label">{{ $t('prefs.schedule.afterEvery') }}</span>
       <input class="field__input" type="number" min="1" max="20" v-model.number="model.longEvery" />
     </label>
     <label class="field">
-      <span class="field__label">Duration (minutes)</span>
+      <span class="field__label">{{ $t('prefs.schedule.durationMin') }}</span>
       <input class="field__input" type="number" min="1" max="60" v-model.number="longDurationMin" />
     </label>
     <label class="field">
-      <span class="field__label">Postpone (minutes)</span>
+      <span class="field__label">{{ $t('prefs.schedule.postponeMin') }}</span>
       <input class="field__input" type="number" min="1" max="120" v-model.number="postponeLongMin" />
     </label>
   </section>

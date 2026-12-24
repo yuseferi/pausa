@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const props = defineProps({
   tip: { type: Object, required: true },
 })
@@ -10,7 +12,7 @@ const icon = computed(() => {
   return map[props.tip?.category] || '💡'
 })
 
-const fallback = 'Take a moment to relax.'
+const fallback = computed(() => t('tip.fallback'))
 </script>
 
 <template>

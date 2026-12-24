@@ -3,11 +3,7 @@ import { state } from '../../lib/store'
 
 const model = defineModel({ required: true })
 
-const themes = [
-  { value: 'system', label: 'System' },
-  { value: 'light',  label: 'Light' },
-  { value: 'dark',   label: 'Dark' },
-]
+const themes = ['system', 'light', 'dark']
 
 const accentPresets = ['#0ea5e9', '#7c3aed', '#22c55e', '#f59e0b', '#ef4444', '#ec4899']
 </script>
@@ -15,14 +11,14 @@ const accentPresets = ['#0ea5e9', '#7c3aed', '#22c55e', '#f59e0b', '#ef4444', '#
 <template>
   <section>
     <label class="field">
-      <span class="field__label">Theme</span>
+      <span class="field__label">{{ $t('prefs.display.theme') }}</span>
       <select class="field__select" v-model="model.theme">
-        <option v-for="t in themes" :key="t.value" :value="t.value">{{ t.label }}</option>
+        <option v-for="theme in themes" :key="theme" :value="theme">{{ $t(`prefs.display.${theme}`) }}</option>
       </select>
     </label>
 
     <div class="field">
-      <span class="field__label">Accent color</span>
+      <span class="field__label">{{ $t('prefs.display.accent') }}</span>
       <div class="swatches">
         <button v-for="c in accentPresets" :key="c"
                 type="button"
@@ -34,28 +30,28 @@ const accentPresets = ['#0ea5e9', '#7c3aed', '#22c55e', '#f59e0b', '#ef4444', '#
     </div>
 
     <label class="field">
-      <span class="field__label">Fullscreen breaks</span>
+      <span class="field__label">{{ $t('prefs.display.fullscreen') }}</span>
       <span class="toggle">
         <input type="checkbox" v-model="model.fullscreen" />
         <span class="toggle__slider" />
       </span>
     </label>
     <label v-if="state.capabilities.nativeOverlays" class="field">
-      <span class="field__label">Show on all monitors</span>
+      <span class="field__label">{{ $t('prefs.display.allMonitors') }}</span>
       <span class="toggle">
         <input type="checkbox" v-model="model.allMonitors" />
         <span class="toggle__slider" />
       </span>
     </label>
     <label class="field">
-      <span class="field__label">Show exercise tips</span>
+      <span class="field__label">{{ $t('prefs.display.showTips') }}</span>
       <span class="toggle">
         <input type="checkbox" v-model="model.showExerciseTips" />
         <span class="toggle__slider" />
       </span>
     </label>
     <label class="field">
-      <span class="field__label">Breathing guide on long breaks</span>
+      <span class="field__label">{{ $t('prefs.display.breathing') }}</span>
       <span class="toggle">
         <input type="checkbox" v-model="model.showBreathing" />
         <span class="toggle__slider" />

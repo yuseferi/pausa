@@ -4,6 +4,7 @@
 // supplies the day aggregates.
 
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import {
   breaksOnDay,
   computeStreak,
@@ -15,6 +16,7 @@ import {
   weekdayLabel,
 } from '../lib/stats'
 
+const { t, locale } = useI18n()
 const props = defineProps({
   history: { type: Array, default: () => [] },
 })
@@ -29,7 +31,7 @@ const streak = computed(() => computeStreak(props.history || []))
 const maxBreaks = computed(() =>
   Math.max(1, ...visible.value.map((d) => breaksOnDay(d)))
 )
-const rangeCaption = computed(() => formatDayRange(visible.value))
+const rangeCaption = computed(() => formatDayRange(visible.value, locale.value))
 
 function barHeight(day) {
   const n = breaksOnDay(day)
@@ -38,37 +40,37 @@ function barHeight(day) {
 }
 
 function barLabel(day) {
-  const parts = [`${shortMonthDay(day.date)}: ${breaksOnDay(day)} breaks`]
-  if (day.skipped) parts.push(`${day.skipped} skipped`)
-  if (day.postponed) parts.push(`${day.postponed} postponed`)
-  return parts.join(', ')
+  let label = t('history.barLabel', { date: shortMonthDay(day.date, locale.value), breaks: breaksOnDay(day) })
+  if (day.skipped) label += t('history.barSkipped', { count: day.skipped })
+  if (day.postponed) label += t('history.barPostponed', { count: day.postponed })
+  return label
 }
 
 function axisLabel(day, index) {
-  if (range.value === 7) return weekdayLabel(day.date)
+  if (range.value === 7) return weekdayLabel(day.date, locale.value)
   const last = visible.value.length - 1
   if (index === 0 || index === Math.floor(last / 2) || index === last) {
-    return shortMonthDay(day.date)
+    return shortMonthDay(day.date, locale.value)
   }
   return ''
 }
 </script>
 
 <template>
-  <section class="history card" aria-label="Break history">
+  <section class="history card" :aria-label="$t('history.aria')">
     <header class="history__head">
       <div>
-        <div class="history__title">History</div>
+        <div class="history__title">{{ $t('history.title') }}</div>
         <div class="history__range">{{ rangeCaption }}</div>
       </div>
       <div class="history__tools">
         <div class="streak" :class="{ 'streak--empty': streak === 0 }">
-          <span class="streak__label">Current streak</span>
+          <span class="streak__label">{{ $t('history.currentStreak') }}</span>
           <span class="streak__value">
-            {{ streak }} {{ streak === 1 ? 'day' : 'days' }}
+            {{ streak }} {{ streak === 1 ? $t('history.day') : $t('history.days') }}
           </span>
         </div>
-        <div class="range-toggle" role="group" aria-label="History range">
+        <div class="range-toggle" role="group" :aria-label="$t('history.rangeAria')">
           <button
             v-for="r in ranges"
             :key="r"
@@ -85,9 +87,9 @@ function axisLabel(day, index) {
     </header>
 
     <div v-if="!hasData" class="history__empty">
-      <div class="history__empty-title">No breaks logged yet</div>
+      <div class="history__empty-title">{{ $t('history.emptyTitle') }}</div>
       <div class="history__empty-text">
-        Complete or skip a break and your daily history will show up here.
+        {{ $t('history.emptyText') }}
       </div>
     </div>
 
@@ -95,7 +97,7 @@ function axisLabel(day, index) {
       <div
         class="chart"
         role="img"
-        :aria-label="`Breaks over the last ${range} days`"
+        :aria-label="$t('history.chartAria', { days: range })"
       >
         <div v-for="(day, index) in visible" :key="day.date" class="chart__col">
           <div class="chart__bar-wrap">
@@ -113,23 +115,23 @@ function axisLabel(day, index) {
 
       <dl class="breakdown">
         <div class="breakdown__item">
-          <dt>Taken</dt>
+          <dt>{{ $t('history.taken') }}</dt>
           <dd>{{ summary.taken }}</dd>
         </div>
         <div class="breakdown__item">
-          <dt>Natural</dt>
+          <dt>{{ $t('history.natural') }}</dt>
           <dd>{{ summary.natural }}</dd>
         </div>
         <div class="breakdown__item">
-          <dt>Skipped</dt>
+          <dt>{{ $t('history.skipped') }}</dt>
           <dd>{{ summary.skipped }}</dd>
         </div>
         <div class="breakdown__item">
-          <dt>Postponed</dt>
+          <dt>{{ $t('history.postponed') }}</dt>
           <dd>{{ summary.postponed }}</dd>
         </div>
         <div class="breakdown__item">
-          <dt>Break time</dt>
+          <dt>{{ $t('history.breakTime') }}</dt>
           <dd>{{ formatBreakDuration(summary.breakSeconds) }}</dd>
         </div>
       </dl>

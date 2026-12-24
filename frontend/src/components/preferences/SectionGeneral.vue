@@ -1,9 +1,16 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { api, state } from '../../lib/store'
 
+const { t } = useI18n()
 const model = defineModel({ required: true })
+
+const systemLanguageLabel = computed(() => {
+  const code = state.systemLanguage || 'en'
+  return t('prefs.general.languageSystemDetected', { language: t(`languages.${code}`) })
+})
 
 // The rows below are hidden when their capability is false, so the note has to
 // appear whenever at least one of them is missing rather than keying off a
@@ -31,7 +38,7 @@ const check = async () => {
   try {
     const info = await api.checkForUpdates()
     if (info) result.value = info
-    else result.value = { error: 'Update check failed (no response).' }
+    else result.value = { error: t('prefs.general.updateNoResponse') }
   } catch (e) {
     result.value = { error: String(e?.message || e) }
   } finally {
@@ -52,19 +59,30 @@ const openReleases = () => {
 <template>
   <section>
     <p v-if="hasHiddenOptions" class="platform-note">
-      Some options are hidden because this platform has no tray icon or native
-      break panels. Reminders arrive as system notifications, and the break
-      screen is the app window.
+      {{ t('prefs.general.platformNote') }}
     </p>
+
+    <label class="field">
+      <span class="field__label">
+        {{ t('prefs.general.language') }}
+        <small class="field__hint">{{ t('prefs.general.languageHint') }}</small>
+      </span>
+      <select class="field__select" v-model="model.language">
+        <option value="system">{{ systemLanguageLabel }}</option>
+        <option value="en">{{ t('prefs.general.languageEnglish') }}</option>
+        <option value="de">{{ t('prefs.general.languageGerman') }}</option>
+      </select>
+    </label>
+
     <label v-if="state.capabilities.loginItem" class="field">
-      <span class="field__label">Start at login</span>
+      <span class="field__label">{{ t('prefs.general.startAtLogin') }}</span>
       <span class="toggle">
         <input type="checkbox" v-model="model.startAtLogin" />
         <span class="toggle__slider" />
       </span>
     </label>
     <label v-if="state.capabilities.dockIcon" class="field">
-      <span class="field__label">Show in Dock</span>
+      <span class="field__label">{{ t('prefs.general.showInDock') }}</span>
       <span class="toggle">
         <input type="checkbox" v-model="model.showInDock" />
         <span class="toggle__slider" />
@@ -72,8 +90,8 @@ const openReleases = () => {
     </label>
     <label v-if="state.capabilities.systemTray" class="field">
       <span class="field__label">
-        Show countdown in menu bar
-        <small class="field__hint">Hides the timer text but keeps the icon.</small>
+        {{ t('prefs.general.statusBarTitle') }}
+        <small class="field__hint">{{ t('prefs.general.statusBarHint') }}</small>
       </span>
       <span class="toggle">
         <input type="checkbox" v-model="model.statusBarTitle" />
@@ -83,33 +101,32 @@ const openReleases = () => {
 
     <div class="field field--stack">
       <span class="field__label">
-        App updates
+        {{ t('prefs.general.updates') }}
         <small class="field__hint">
-          Ruhzeit never checks automatically and makes no network requests on its own.
-          This button queries GitHub releases once, only when you click it.
+          {{ t('prefs.general.updatesHint') }}
         </small>
       </span>
       <div class="update-row">
         <span v-if="version" class="update-version">v{{ version }}</span>
         <button class="btn btn--soft" :disabled="checking" @click="check">
-          {{ checking ? 'Checking…' : 'Check for updates' }}
+          {{ checking ? t('prefs.general.checking') : t('prefs.general.check') }}
         </button>
       </div>
       <div v-if="result" class="update-result">
         <template v-if="result.error">
-          <span class="update-result__error">Check failed: {{ result.error }}</span>
+          <span class="update-result__error">{{ t('prefs.general.checkFailed', { error: result.error }) }}</span>
         </template>
         <template v-else-if="result.available">
           <span>
-            Update available: <strong>v{{ result.latest }}</strong>
-            (you have v{{ result.current }}).
+            {{ t('prefs.general.updateAvailable') }} <strong>v{{ result.latest }}</strong>
+            {{ t('prefs.general.youHave', { version: result.current }) }}
           </span>
           <button class="btn btn--primary btn--sm" @click="openReleases">
-            Open releases
+            {{ t('prefs.general.openReleases') }}
           </button>
         </template>
         <template v-else>
-          <span>You're up to date (v{{ result.current }}).</span>
+          <span>{{ t('prefs.general.upToDate', { version: result.current }) }}</span>
         </template>
       </div>
     </div>

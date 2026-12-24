@@ -149,6 +149,10 @@ func CreateOverlays(opts OverlayOptions) {
 		Timer:             opts.Timer,
 		Tip:               opts.Tip,
 		HexAccent:         opts.HexAccent,
+		RemainingLabel:    opts.RemainingLabel,
+		BreatheLabel:      opts.BreatheLabel,
+		SkipLabel:         opts.SkipLabel,
+		PostponeLabel:     opts.PostponeLabel,
 		ShowActions:       opts.ShowActions,
 		Fullscreen:        opts.Fullscreen,
 		CurrentScreenOnly: opts.CurrentScreenOnly,
@@ -165,6 +169,9 @@ func CloseOverlays() { macos.CloseOverlays() }
 func NewBusySource() BusySource {
 	return darwinBusySource{inner: macos.NewBusySource()}
 }
+
+// SystemLanguage reports the OS preferred language as a short code ("en", "de").
+func SystemLanguage() string { return macos.SystemLanguage() }
 
 // NewIdleSource returns the macOS idle probe.
 func NewIdleSource() IdleSource { return macos.IdleSource{} }

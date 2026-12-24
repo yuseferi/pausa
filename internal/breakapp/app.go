@@ -14,6 +14,7 @@ import (
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"ruhzeit/internal/config"
+	"ruhzeit/internal/i18n"
 	"ruhzeit/internal/platform"
 	"ruhzeit/internal/scheduler"
 	"ruhzeit/internal/stats"
@@ -70,6 +71,7 @@ type App struct {
 	// lastBarTitle dedupes menu-bar title updates. Only touched by the
 	// eventPump goroutine.
 	lastBarTitle string
+	lastMenuLang string
 }
 
 // New constructs an App. Call Startup from the Wails OnStartup callback.
@@ -357,6 +359,19 @@ func (a *App) RefreshDetection() platform.DetectionHealth {
 // that silently do nothing.
 func (a *App) GetCapabilities() platform.Capabilities { return platform.Caps }
 
+// GetSystemLanguage returns the OS preferred language ("en" or "de") so the
+// preferences UI can show what "System default" resolves to.
+func (a *App) GetSystemLanguage() string { return platform.SystemLanguage() }
+
+// resolveLanguage returns the effective UI language for the current config.
+func (a *App) resolveLanguage() string {
+	return i18n.Resolve(a.cfg.Get().General.Language, platform.SystemLanguage())
+}
+
+func (a *App) language() string { return a.resolveLanguage() }
+
+func (a *App) tr(key string) string { return i18n.T(a.language(), key) }
+
 // CheckForUpdates queries GitHub releases for a newer version. It only runs
 // when the user clicks the update button — never automatically — so Ruhzeit
 // stays network-silent otherwise.
@@ -415,24 +430,39 @@ func (a *App) setupStatusBar() {
 	a.setStatus(sb)
 	sb.SetBuiltinIcon(platform.StatusIconRunning)
 
-	sb.AddDisabled(tagNextBreak, "Loading…")
+	sb.AddDisabled(tagNextBreak, a.tr("status.loading"))
 	sb.AddSeparator()
-	sb.AddItem(tagTakeBreak, "Take a Break Now", a.sched.TakeBreakNow)
+	sb.AddItem(tagTakeBreak, a.tr("menu.takeBreak"), a.sched.TakeBreakNow)
 	sb.AddSeparator()
-	sb.AddItem(tagPause, "Pause Breaks", a.sched.Pause)
-	sb.AddItem(tagResume, "Resume Breaks", a.sched.Resume)
+	sb.AddItem(tagPause, a.tr("menu.pause"), a.sched.Pause)
+	sb.AddItem(tagResume, a.tr("menu.resume"), a.sched.Resume)
 	sb.SetItemHidden(tagResume, true)
-	sb.AddItem(tagReset, "Reset Schedule", a.sched.Reset)
+	sb.AddItem(tagReset, a.tr("menu.reset"), a.sched.Reset)
 	sb.AddSeparator()
-	sb.AddItem(tagShow, "Show Ruhzeit", func() {
+	sb.AddItem(tagShow, a.tr("menu.show"), func() {
 		wailsruntime.WindowShow(a.ctx)
 	})
-	sb.AddItem(tagPrefs, "Preferences…", func() {
+	sb.AddItem(tagPrefs, a.tr("menu.preferences"), func() {
 		wailsruntime.WindowShow(a.ctx)
 		wailsruntime.EventsEmit(a.ctx, "ui:open-preferences")
 	})
 	sb.AddSeparator()
-	sb.AddItem(tagQuit, "Quit Ruhzeit", func() { wailsruntime.Quit(a.ctx) })
+	sb.AddItem(tagQuit, a.tr("menu.quit"), func() { wailsruntime.Quit(a.ctx) })
+	a.lastMenuLang = a.language()
+}
+
+// refreshStatusBarMenu re-labels static menu items after a language change.
+func (a *App) refreshStatusBarMenu(sb platform.StatusBar, lang string) {
+	if sb == nil {
+		return
+	}
+	sb.UpdateItem(tagTakeBreak, i18n.T(lang, "menu.takeBreak"))
+	sb.UpdateItem(tagPause, i18n.T(lang, "menu.pause"))
+	sb.UpdateItem(tagResume, i18n.T(lang, "menu.resume"))
+	sb.UpdateItem(tagReset, i18n.T(lang, "menu.reset"))
+	sb.UpdateItem(tagShow, i18n.T(lang, "menu.show"))
+	sb.UpdateItem(tagPrefs, i18n.T(lang, "menu.preferences"))
+	sb.UpdateItem(tagQuit, i18n.T(lang, "menu.quit"))
 }
 
 func (a *App) updateStatusBar(snap scheduler.Snapshot) {
@@ -441,27 +471,32 @@ func (a *App) updateStatusBar(snap scheduler.Snapshot) {
 		return
 	}
 	cfg := a.cfg.Get()
+	lang := a.resolveLanguage()
+	if a.lastMenuLang != "" && a.lastMenuLang != lang {
+		a.refreshStatusBarMenu(status, lang)
+		a.lastMenuLang = lang
+	}
 	title := "" // menu-bar countdown text (only while scheduled)
 
 	switch snap.Phase {
 	case scheduler.PhasePaused:
 		status.SetBuiltinIcon(platform.StatusIconPaused)
-		status.UpdateItem(tagNextBreak, "Breaks paused — manual")
+		status.UpdateItem(tagNextBreak, i18n.T(lang, "status.pausedManual"))
 		status.SetItemHidden(tagPause, true)
 		status.SetItemHidden(tagResume, false)
 	case scheduler.PhaseAutoPaused:
-		label := pauseDetail(snap)
-		if snap.PauseReason == scheduler.PauseReasonIdle || label == "away" {
+		detail := a.pauseDetail(snap)
+		if snap.PauseReason == scheduler.PauseReasonIdle || detail == i18n.T(lang, "busy.away") || snap.AutoPauseReason == "away" {
 			// Idle-away gets its own icon and wording so users can tell
 			// "you walked away" apart from "meeting / media playing".
 			// Media playback always reports as busy, never as away.
 			status.SetBuiltinIcon(platform.StatusIconPaused)
-			status.UpdateItem(tagNextBreak, "Away — timer paused")
+			status.UpdateItem(tagNextBreak, i18n.T(lang, "status.awayPaused"))
 		} else {
 			status.SetBuiltinIcon(platform.StatusIconBusy)
 			// Auto-paused (busy detection). Show why so the user doesn't
 			// wonder why their break didn't fire.
-			status.UpdateItem(tagNextBreak, "Paused — "+label)
+			status.UpdateItem(tagNextBreak, i18n.Tf(lang, "status.pausedDetail", map[string]string{"detail": detail}))
 		}
 		// Allow manual pause/resume even while auto-paused; manual pause
 		// takes precedence and survives busy-clear.
@@ -469,7 +504,7 @@ func (a *App) updateStatusBar(snap scheduler.Snapshot) {
 		status.SetItemHidden(tagResume, true)
 	case scheduler.PhaseOnBreak:
 		status.SetBuiltinIcon(platform.StatusIconBreak)
-		status.UpdateItem(tagNextBreak, "Break in progress")
+		status.UpdateItem(tagNextBreak, i18n.T(lang, "status.breakProgress"))
 		status.SetItemHidden(tagPause, false)
 		status.SetItemHidden(tagResume, true)
 	default:
@@ -478,11 +513,14 @@ func (a *App) updateStatusBar(snap scheduler.Snapshot) {
 		if left < 0 {
 			left = 0
 		}
-		kind := "Short"
+		kindKey := "kind.short"
 		if snap.NextKind == scheduler.BreakLong {
-			kind = "Long"
+			kindKey = "kind.long"
 		}
-		status.UpdateItem(tagNextBreak, fmt.Sprintf("%s break in %s", kind, formatCountdown(left)))
+		status.UpdateItem(tagNextBreak, i18n.Tf(lang, "status.breakIn", map[string]string{
+			"kind": i18n.T(lang, kindKey),
+			"time": formatCountdown(left),
+		}))
 		status.SetItemHidden(tagPause, false)
 		status.SetItemHidden(tagResume, true)
 		if cfg.General.StatusBarTitle {
@@ -497,26 +535,44 @@ func (a *App) updateStatusBar(snap scheduler.Snapshot) {
 	}
 }
 
-// pauseDetail returns the most specific human-readable auto-pause label
-// available: the busy source's free-form label when present, otherwise a
+// pauseDetail returns the localized auto-pause label: the busy source's
+// label when present (localized if it matches a known signal), otherwise a
 // fallback derived from the typed PauseReason.
-func pauseDetail(snap scheduler.Snapshot) string {
+func (a *App) pauseDetail(snap scheduler.Snapshot) string {
+	lang := a.language()
 	if snap.AutoPauseReason != "" {
-		return snap.AutoPauseReason
+		return localizeBusyDetail(lang, snap.AutoPauseReason)
 	}
 	switch snap.PauseReason {
 	case scheduler.PauseReasonMicrophone:
-		return "in a meeting"
+		return i18n.T(lang, "busy.inMeeting")
 	case scheduler.PauseReasonMedia:
-		return "media playing"
+		return i18n.T(lang, "busy.media")
 	case scheduler.PauseReasonMicrophoneAndMedia:
-		return "in call · media"
+		return i18n.T(lang, "busy.micMedia")
 	case scheduler.PauseReasonIdle:
-		return "away"
+		return i18n.T(lang, "busy.away")
 	case scheduler.PauseReasonManual:
-		return "manual"
+		return i18n.T(lang, "menu.pause")
 	default:
-		return "busy"
+		return i18n.T(lang, "busy.busy")
+	}
+}
+
+func localizeBusyDetail(lang, label string) string {
+	switch label {
+	case "in a meeting":
+		return i18n.T(lang, "busy.inMeeting")
+	case "media playing":
+		return i18n.T(lang, "busy.media")
+	case "in call · media":
+		return i18n.T(lang, "busy.micMedia")
+	case "away":
+		return i18n.T(lang, "busy.away")
+	case "busy":
+		return i18n.T(lang, "busy.busy")
+	default:
+		return label
 	}
 }
 
@@ -578,6 +634,7 @@ func (a *App) eventPump(ctx context.Context) {
 
 func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 	cfg := a.cfg.Get()
+	lang := a.language()
 
 	switch ev.Kind {
 	case scheduler.EventNotify:
@@ -591,14 +648,14 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 			slog.Info("captured previous app", "name", name)
 		}
 		if cfg.Notification.Enabled {
-			label := "short"
+			labelKey := "kind.shortLower"
 			if ev.BreakKind == scheduler.BreakLong {
-				label = "long"
+				labelKey = "kind.longLower"
 			}
 			platform.Notify(
 				a.ctx,
-				fmt.Sprintf("Your %s break starts soon", label),
-				fmt.Sprintf("In %d seconds. Tap to start now.", ev.SecondsUntil),
+				i18n.Tf(lang, "notify.title", map[string]string{"kind": i18n.T(lang, labelKey)}),
+				i18n.Tf(lang, "notify.body", map[string]string{"seconds": fmt.Sprintf("%d", ev.SecondsUntil)}),
 				cfg.Notification.ShowActions,
 				cfg.Notification.PlaySound,
 			)
@@ -615,7 +672,7 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 			}
 		}
 
-		tip := a.pickTip(ev.BreakKind)
+		tip := a.localizeTip(lang, a.pickTip(ev.BreakKind))
 		dur := time.Until(ev.Snapshot.BreakEndsAt)
 		if dur < 0 {
 			dur = 0
@@ -630,10 +687,10 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 		// NSWindows can't appear on fullscreen-app Spaces, but our panels
 		// can. This way every monitor gets the same UI regardless of
 		// which Space the user is on.
-		title := "Short Break"
+		title := i18n.T(lang, "kind.shortBreak")
 		kindStr := "short"
 		if ev.BreakKind == scheduler.BreakLong {
-			title = "Long Break"
+			title = i18n.T(lang, "kind.longBreak")
 			kindStr = "long"
 		}
 		slog.Info("break started",
@@ -658,6 +715,10 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 			Timer:             formatTimer(int(dur.Seconds())),
 			Tip:               tip.Text,
 			HexAccent:         cfg.Display.AccentColor,
+			RemainingLabel:    i18n.T(lang, "overlay.remaining"),
+			BreatheLabel:      i18n.T(lang, "overlay.breathe"),
+			SkipLabel:         i18n.T(lang, "overlay.skip"),
+			PostponeLabel:     i18n.T(lang, "overlay.postpone"),
 			ShowActions:       true,
 			Fullscreen:        cfg.Display.Fullscreen,
 			CurrentScreenOnly: !cfg.Display.AllMonitors,
@@ -733,6 +794,21 @@ func (a *App) pickTip(kind scheduler.BreakKind) tips.Tip {
 		return a.tips.PickForLong()
 	}
 	return a.tips.PickForShort()
+}
+
+// localizeTip replaces a built-in tip's English text with the current
+// language's translation when a translation exists. Custom tips (IDs outside
+// the built-in catalog) are returned unchanged.
+func (a *App) localizeTip(lang string, tip tips.Tip) tips.Tip {
+	if tip.ID == 0 {
+		tip.Text = i18n.T(lang, "tip.fallback")
+		return tip
+	}
+	key := fmt.Sprintf("tip.%d", tip.ID)
+	if translated := i18n.T(lang, key); translated != key {
+		tip.Text = translated
+	}
+	return tip
 }
 
 func formatTimer(secs int) string {

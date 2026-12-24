@@ -14,10 +14,10 @@ import SectionDetectionHealth from '../components/preferences/SectionDetectionHe
 import SectionGeneral from '../components/preferences/SectionGeneral.vue'
 
 const tabs = [
-  { id: 'breaks',     label: 'Breaks' },
-  { id: 'detection',  label: 'Detection' },
-  { id: 'experience', label: 'Experience' },
-  { id: 'general',    label: 'General' },
+  { id: 'breaks',     key: 'breaks' },
+  { id: 'detection',  key: 'detection' },
+  { id: 'experience', key: 'experience' },
+  { id: 'general',    key: 'general' },
 ]
 const tab = ref('breaks')
 
@@ -123,8 +123,8 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
       tabindex="-1"
     >
       <header class="modal__header">
-        <h2 class="modal__title" id="prefs-title">Preferences</h2>
-        <button class="btn btn--ghost btn--icon" aria-label="Close preferences" @click="ui.closePreferences">
+        <h2 class="modal__title" id="prefs-title">{{ $t('prefs.title') }}</h2>
+        <button class="btn btn--ghost btn--icon" :aria-label="$t('common.closePreferences')" @click="ui.closePreferences">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
@@ -137,47 +137,47 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
                   :class="['modal__tab', { 'modal__tab--active': tab === t.id }]"
                   :aria-current="tab === t.id ? 'true' : undefined"
                   @click="tab = t.id">
-            {{ t.label }}
+            {{ $t(`tabs.${t.key}`) }}
           </button>
         </nav>
 
         <div class="prefs__content">
           <template v-if="tab === 'breaks'">
             <div class="pref-group">
-              <h3 class="section__title">Break schedule</h3>
+              <h3 class="section__title">{{ $t('prefs.groups.breakSchedule') }}</h3>
               <SectionSchedule v-model="draft.schedule" />
             </div>
             <div class="pref-group">
-              <h3 class="section__title">Working hours</h3>
+              <h3 class="section__title">{{ $t('prefs.groups.workingHours') }}</h3>
               <SectionWorkingHours v-model="draft.workingHours" />
             </div>
           </template>
 
           <template v-else-if="tab === 'detection'">
             <div v-if="state.capabilities?.busyDetection" class="pref-group">
-              <h3 class="section__title">Detection status</h3>
+              <h3 class="section__title">{{ $t('prefs.groups.detectionStatus') }}</h3>
               <SectionDetectionHealth />
             </div>
             <div class="pref-group">
-              <h3 class="section__title">Idle &amp; natural breaks</h3>
+              <h3 class="section__title">{{ $t('prefs.groups.idle') }}</h3>
               <SectionIdle v-model="draft.idle" />
             </div>
           </template>
 
           <template v-else-if="tab === 'experience'">
             <div class="pref-group">
-              <h3 class="section__title">Notifications</h3>
+              <h3 class="section__title">{{ $t('prefs.groups.notifications') }}</h3>
               <SectionNotifications v-model="draft.notification" />
             </div>
             <div class="pref-group">
-              <h3 class="section__title">Display</h3>
+              <h3 class="section__title">{{ $t('prefs.groups.display') }}</h3>
               <SectionDisplay v-model="draft.display" />
             </div>
           </template>
 
           <template v-else-if="tab === 'general'">
             <div class="pref-group">
-              <h3 class="section__title">General</h3>
+              <h3 class="section__title">{{ $t('prefs.groups.general') }}</h3>
               <SectionGeneral v-model="draft.general" />
             </div>
           </template>
@@ -185,10 +185,10 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
       </div>
 
       <footer class="modal__footer">
-        <button class="btn btn--ghost" @click="resetDraft">Reset</button>
+        <button class="btn btn--ghost" @click="resetDraft">{{ $t('common.reset') }}</button>
         <span class="modal__spacer" />
-        <button class="btn btn--ghost" @click="ui.closePreferences">Cancel</button>
-        <button class="btn btn--primary" @click="onSave">Save</button>
+        <button class="btn btn--ghost" @click="ui.closePreferences">{{ $t('common.cancel') }}</button>
+        <button class="btn btn--primary" @click="onSave">{{ $t('common.save') }}</button>
       </footer>
     </div>
   </div>

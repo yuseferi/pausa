@@ -4,8 +4,10 @@
 // Rendered only when the platform advertises BusyDetection.
 
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { api } from '../../lib/api'
 
+const { t, locale } = useI18n()
 const health = ref(null)
 const loading = ref(false)
 const error = ref('')
@@ -21,21 +23,49 @@ const sampledLabel = computed(() => {
   if (!raw) return ''
   const d = new Date(raw)
   if (Number.isNaN(d.getTime()) || d.getFullYear() < 2000) return ''
-  return d.toLocaleTimeString([], {
+  return d.toLocaleTimeString(locale.value, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
   })
 })
 
+const SIGNAL_LABEL_KEYS = {
+  microphone: 'prefs.detection.signalMicrophone',
+  now_playing: 'prefs.detection.signalNowPlaying',
+  browser: 'prefs.detection.signalBrowser',
+}
+
+const SIGNAL_DETAIL_KEYS = {
+  'No input device in use': 'prefs.detection.detailMicIdle',
+  'Input device in use (call, meeting, or dictation)': 'prefs.detection.detailMicActive',
+  'Nothing playing': 'prefs.detection.detailNpIdle',
+  'Media is playing': 'prefs.detection.detailNpActive',
+  'MediaRemote unavailable or timed out': 'prefs.detection.detailNpUnavailable',
+  'Frontmost app is not a supported browser': 'prefs.detection.detailNotBrowser',
+}
+
+function translateSignalLabel(signal) {
+  const key = SIGNAL_LABEL_KEYS[signal.id]
+  return key ? t(key) : signal.label
+}
+
+function translateSignalDetail(signal) {
+  const key = SIGNAL_DETAIL_KEYS[signal.detail]
+  if (key) return t(key)
+  // Backend detail may include a browser name or an error message; keep it
+  // as-is rather than trying to translate dynamic fragments.
+  return signal.detail
+}
+
 function stateLabel(state) {
   switch (state) {
     case 'active':
-      return 'Active'
+      return t('prefs.detection.stateActive')
     case 'unavailable':
-      return 'Unavailable'
+      return t('prefs.detection.stateUnavailable')
     default:
-      return 'Idle'
+      return t('prefs.detection.stateIdle')
   }
 }
 
@@ -55,10 +85,10 @@ async function refresh() {
     if (res) {
       health.value = res
     } else {
-      error.value = 'Detection test did not return a result.'
+      error.value = t('prefs.detection.noResult')
     }
   } catch {
-    error.value = 'Detection test failed.'
+    error.value = t('prefs.detection.error')
   } finally {
     loading.value = false
   }
@@ -79,13 +109,13 @@ onUnmounted(() => {
   <div class="detection-health">
     <div class="detection-health__head">
       <div>
-        <div class="detection-health__title">Signal status</div>
+        <div class="detection-health__title">{{ t('prefs.detection.title') }}</div>
         <div class="detection-health__meta">
           <template v-if="health?.busy">
-            Busy now: {{ health.reason || 'activity detected' }}
+            {{ t('prefs.detection.busyNow', { detail: health.reason || t('pause.busyActivity') }) }}
           </template>
-          <template v-else>No busy signals active</template>
-          <span v-if="sampledLabel"> · sampled {{ sampledLabel }}</span>
+          <template v-else>{{ t('prefs.detection.noBusy') }}</template>
+          <span v-if="sampledLabel">{{ t('prefs.detection.sampled', { time: sampledLabel }) }}</span>
         </div>
       </div>
       <button
@@ -94,12 +124,12 @@ onUnmounted(() => {
         :disabled="loading"
         @click="refresh"
       >
-        {{ loading ? 'Testing…' : 'Test detection' }}
+        {{ loading ? t('prefs.detection.testing') : t('prefs.detection.test') }}
       </button>
     </div>
 
     <p v-if="hasUnavailable" class="detection-health__warning" role="status">
-      Some sources are unavailable. Ruhzeit keeps using the remaining signals.
+      {{ t('prefs.detection.warning') }}
     </p>
     <p v-if="error" class="detection-health__error" role="alert">{{ error }}</p>
 
@@ -111,8 +141,8 @@ onUnmounted(() => {
           aria-hidden="true"
         />
         <span class="signal__body">
-          <span class="signal__label">{{ signal.label }}</span>
-          <span class="signal__detail">{{ signal.detail }}</span>
+          <span class="signal__label">{{ translateSignalLabel(signal) }}</span>
+          <span class="signal__detail">{{ translateSignalDetail(signal) }}</span>
         </span>
         <span class="signal__state" :class="`signal__state--${signal.state}`">
           {{ stateLabel(signal.state) }}
@@ -120,7 +150,7 @@ onUnmounted(() => {
       </li>
     </ul>
     <p v-else-if="!error" class="detection-health__meta">
-      Waiting for a detection sample…
+      {{ t('prefs.detection.waiting') }}
     </p>
   </div>
 </template>

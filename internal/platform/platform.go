@@ -81,6 +81,8 @@ const (
 // OverlayOptions describes a break overlay to show.
 type OverlayOptions struct {
 	Kind, Title, Timer, Tip, HexAccent         string
+	RemainingLabel, BreatheLabel               string
+	SkipLabel, PostponeLabel                   string
 	ShowActions, Fullscreen, CurrentScreenOnly bool
 }
 

@@ -30,6 +30,7 @@ ruhzeit/
 │   │             duration.go        # Duration JSON marshalling
 │   │             store.go           # atomic load/save + pub/sub
 │   ├── tips/     tips.go            # exercise-tip catalog
+│   ├── i18n/     i18n.go            # backend message catalogs (en, de)
 │   ├── platform/ platform.go        # OS seam: contracts + capability flags
 │   │             platform_darwin.go # darwin impl -> internal/macos
 │   │             platform_other.go  # Windows/Linux lite: notifications, no-ops

@@ -7,11 +7,14 @@
 // We never run our own countdown. The UI just renders what the store says.
 
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { state, api } from '../lib/store'
 import { useShortcuts } from '../composables/useShortcuts'
 import BreakCountdown from '../components/BreakCountdown.vue'
 import BreathingGuide from '../components/BreathingGuide.vue'
 import ExerciseTip from '../components/ExerciseTip.vue'
+
+const { t } = useI18n()
 
 const kind = computed(() => state.snapshot.currentKind || 'short')
 const isLong = computed(() => kind.value === 'long')
@@ -21,8 +24,8 @@ const remaining = computed(() => state.break.secondsLeft)
 const showBreathing = computed(() => isLong.value && state.config?.display?.showBreathing)
 const showTip = computed(() => state.config?.display?.showExerciseTips !== false)
 
-const title = computed(() => isLong.value ? 'Long break' : 'Short break')
-const heading = computed(() => isLong.value ? 'Time to recharge' : 'Rest your eyes')
+const title = computed(() => isLong.value ? t('break.longBreak') : t('break.shortBreak'))
+const heading = computed(() => isLong.value ? t('break.recharge') : t('break.restEyes'))
 
 useShortcuts({
   Escape:        () => api.skipBreak(),
@@ -64,10 +67,10 @@ useShortcuts({
 
       <div class="break__actions">
         <button class="btn btn--soft" @click="api.postponeBreak">
-          <kbd>P</kbd> Postpone
+          <kbd>P</kbd> {{ t('break.postpone') }}
         </button>
         <button class="btn btn--ghost" @click="api.skipBreak">
-          <kbd>Esc</kbd> Skip
+          <kbd>Esc</kbd> {{ t('break.skip') }}
         </button>
       </div>
     </div>

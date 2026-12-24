@@ -18,6 +18,7 @@ import (
 	"ruhzeit/internal/breakapp"
 	"ruhzeit/internal/clock"
 	"ruhzeit/internal/config"
+	"ruhzeit/internal/i18n"
 	plog "ruhzeit/internal/log"
 	"ruhzeit/internal/platform"
 	"ruhzeit/internal/scheduler"
@@ -72,7 +73,8 @@ func main() {
 
 	app := breakapp.New(cfgStore, sched, catalog, busySrc, statsStore)
 
-	appMenu := buildAppMenu(app)
+	lang := i18n.Resolve(cfgStore.Get().General.Language, platform.SystemLanguage())
+	appMenu := buildAppMenu(app, lang)
 
 	err = wails.Run(&options.App{
 		Title:     "Ruhzeit",
@@ -114,7 +116,7 @@ func main() {
 			},
 			About: &mac.AboutInfo{
 				Title:   "Ruhzeit",
-				Message: "A mindful break reminder for macOS.",
+				Message: i18n.T(lang, "about.message"),
 			},
 		},
 	})
@@ -126,38 +128,38 @@ func main() {
 // buildAppMenu constructs the macOS menu bar (the one at the top of the
 // screen, not the status item). Most operations live in the status bar; this
 // menu provides standard shortcuts.
-func buildAppMenu(app *breakapp.App) *menu.Menu {
+func buildAppMenu(app *breakapp.App, lang string) *menu.Menu {
 	m := menu.NewMenu()
 	m.Append(menu.AppMenu())
 
-	file := m.AddSubmenu("File")
-	file.AddText("Preferences…", keys.CmdOrCtrl(","), func(_ *menu.CallbackData) {
+	file := m.AddSubmenu(i18n.T(lang, "menu.file"))
+	file.AddText(i18n.T(lang, "menu.preferences"), keys.CmdOrCtrl(","), func(_ *menu.CallbackData) {
 		app.OpenPreferences()
 	})
 	file.AddSeparator()
-	file.AddText("Quit Ruhzeit", keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) {
+	file.AddText(i18n.T(lang, "menu.quit"), keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) {
 		app.QuitApp()
 	})
 
-	br := m.AddSubmenu("Breaks")
-	br.AddText("Take a Break Now", keys.CmdOrCtrl("b"), func(_ *menu.CallbackData) {
+	br := m.AddSubmenu(i18n.T(lang, "menu.breaks"))
+	br.AddText(i18n.T(lang, "menu.takeBreak"), keys.CmdOrCtrl("b"), func(_ *menu.CallbackData) {
 		app.TakeBreakNow()
 	})
-	br.AddText("Skip Break", keys.Combo("s", keys.CmdOrCtrlKey, keys.ShiftKey), func(_ *menu.CallbackData) {
+	br.AddText(i18n.T(lang, "menu.skipBreak"), keys.Combo("s", keys.CmdOrCtrlKey, keys.ShiftKey), func(_ *menu.CallbackData) {
 		app.SkipBreak()
 	})
-	br.AddText("Postpone Break", keys.Combo("p", keys.CmdOrCtrlKey, keys.ShiftKey), func(_ *menu.CallbackData) {
+	br.AddText(i18n.T(lang, "menu.postponeBreak"), keys.Combo("p", keys.CmdOrCtrlKey, keys.ShiftKey), func(_ *menu.CallbackData) {
 		app.PostponeBreak()
 	})
 	br.AddSeparator()
-	br.AddText("Pause Breaks", keys.CmdOrCtrl("p"), func(_ *menu.CallbackData) {
+	br.AddText(i18n.T(lang, "menu.pause"), keys.CmdOrCtrl("p"), func(_ *menu.CallbackData) {
 		app.PauseBreaks()
 	})
-	br.AddText("Resume Breaks", keys.CmdOrCtrl("r"), func(_ *menu.CallbackData) {
+	br.AddText(i18n.T(lang, "menu.resume"), keys.CmdOrCtrl("r"), func(_ *menu.CallbackData) {
 		app.ResumeBreaks()
 	})
 	br.AddSeparator()
-	br.AddText("Reset Schedule", nil, func(_ *menu.CallbackData) {
+	br.AddText(i18n.T(lang, "menu.reset"), nil, func(_ *menu.CallbackData) {
 		app.ResetBreaks()
 	})
 

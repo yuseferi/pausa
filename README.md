@@ -182,6 +182,12 @@ The timer resumes automatically when you're free again. See [Busy Detection in D
 - Native notifications with action buttons
 - Automatically restores focus to your previous app after breaks, including fullscreen apps
 
+### Language Support
+
+- **English and Deutsch** out of the box, with the UI, menu bar, notifications, break overlays, and built-in tips all translated
+- **Language selector** in Preferences → General with **System default** (auto-detects your macOS language) plus explicit English/Deutsch options
+- Changes apply immediately after saving; more languages can be added through the locale catalogs
+
 ---
 
 ## How It Works
@@ -241,6 +247,7 @@ All settings are editable through the Preferences UI. Key options include:
 | **Display** | Theme, fullscreen overlays, all-monitors mode, exercise tips, breathing guide, accent color |
 | **Working Hours** | Enable/disable, weekday selection, start and end times |
 | **Idle & Busy** | Pause when idle, idle threshold, natural breaks, meeting/video detection, media counts as activity |
+| **Language** | System default (auto-detect), English, Deutsch |
 
 ---
 

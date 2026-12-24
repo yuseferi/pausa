@@ -35,7 +35,7 @@ const display = computed(() => formatHMS(props.remaining))
     </svg>
     <div class="countdown__inner">
       <div class="countdown__time">{{ display }}</div>
-      <div class="countdown__label">remaining</div>
+      <div class="countdown__label">{{ $t('countdown.remaining') }}</div>
     </div>
   </div>
 </template>

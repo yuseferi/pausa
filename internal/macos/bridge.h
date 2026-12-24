@@ -93,6 +93,10 @@ void ruhzeit_notify_post(const char *title, const char *body, int withActions, i
 // keyboard). Returns 0 on error.
 double ruhzeit_idle_seconds(void);
 
+// Int preferred language code. Returns 1 for English (fallback) and 2 for
+// German, based on the user's macOS preferred-language list.
+int ruhzeit_system_language_code(void);
+
 // Busy detection -------------------------------------------------------------
 
 // Returns 1 if the system's default audio input device is currently being
@@ -165,6 +169,8 @@ int ruhzeit_login_item_set_enabled(int enabled);
 // Action buttons invoke ruhzeitOverlayAction (Go-exported) when clicked.
 void ruhzeit_overlays_create(const char *kind, const char *title,
                            const char *timer, const char *tip,
+                           const char *remainingLabel, const char *breatheLabel,
+                           const char *skipLabel, const char *postponeLabel,
                            const char *hexAccent, int showActions,
                            int fullscreen, int currentScreenOnly);
 

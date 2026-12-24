@@ -3,28 +3,30 @@
 // progress toward the next long break, today's stats, and primary controls.
 
 import { computed, toRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { state, isPaused, isAutoPaused, isAnyPaused, pauseReason, pauseDetail, pauseReasonText, statsHistory, ui, api } from '../lib/store'
 import { useCountdown, formatHMS } from '../composables/useCountdown'
 import StatsRow from '../components/StatsRow.vue'
 import StatsHistory from '../components/StatsHistory.vue'
 import LongBreakProgress from '../components/LongBreakProgress.vue'
 
+const { t } = useI18n()
 const target = toRef(() => state.snapshot.nextBreakAt)
 const seconds = useCountdown(target)
 
 const nextKindLabel = computed(() =>
-  state.snapshot.nextKind === 'long' ? 'Long break' : 'Short break'
+  state.snapshot.nextKind === 'long' ? t('dashboard.nextLong') : t('dashboard.nextShort')
 )
 
-const isAway = computed(() => pauseReason.value === 'idle' || pauseDetail.value === 'away')
+const isAway = computed(() => pauseReason.value === 'idle' || pauseDetail.value === t('pause.detailAway'))
 
 const statusLabel = computed(() => {
   if (isAutoPaused.value) {
-    if (isAway.value) return 'Away — timer paused'
-    return 'Paused — ' + (pauseDetail.value || 'busy')
+    if (isAway.value) return t('pause.awayPaused')
+    return t('pause.pausedDetail', { detail: pauseDetail.value || t('pause.detailBusy') })
   }
-  if (isPaused.value) return 'Paused'
-  return 'Up next'
+  if (isPaused.value) return t('pause.paused')
+  return t('pause.upNext')
 })
 </script>
 
@@ -37,7 +39,7 @@ const statusLabel = computed(() => {
         <span class="brand__dot" :class="{ 'brand__dot--paused': isAnyPaused }" />
         <span class="brand__text">Ruhzeit</span>
       </div>
-      <button class="btn btn--ghost btn--icon" @click="ui.openPreferences" aria-label="Preferences">
+      <button class="btn btn--ghost btn--icon" @click="ui.openPreferences" :aria-label="t('common.preferences')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -55,7 +57,7 @@ const statusLabel = computed(() => {
     </section>
 
     <div v-if="isAnyPaused" class="pause-pill" role="status">
-      <span class="pause-pill__label">Paused because</span>
+      <span class="pause-pill__label">{{ t('pause.pausedBecause') }}</span>
       <span class="pause-pill__text">{{ pauseReasonText }}</span>
     </div>
 
@@ -65,37 +67,36 @@ const statusLabel = computed(() => {
     />
 
     <div v-if="isAutoPaused" class="busy-note card" :class="{ 'busy-note--away': isAway }">
-      <div class="busy-note__title">{{ isAway ? 'Away' : 'Auto-paused' }}</div>
+      <div class="busy-note__title">{{ isAway ? t('pause.noteAwayTitle') : t('pause.noteAutoTitle') }}</div>
       <div class="busy-note__text">
         <template v-if="isAway">
-          No keyboard or mouse input detected, so the break countdown is paused.
-          Media playing (meetings, videos, music) keeps the timer in
-          <strong>busy</strong> mode instead — it never counts as idle rest.
+          {{ t('pause.noteAwayBefore') }}
+          <strong>{{ t('pause.noteAwayStrong') }}</strong>
+          {{ t('pause.noteAwayAfter') }}
         </template>
         <template v-else>
-          Break timer is paused because Ruhzeit detected
-          <strong>{{ pauseDetail || 'busy activity' }}</strong>.
-          The countdown will resume automatically when you're free.
+          {{ t('pause.noteAutoBefore') }}
+          <strong>{{ pauseDetail || t('pause.busyActivity') }}</strong>{{ t('pause.noteAutoAfter') }}
         </template>
       </div>
     </div>
 
     <div class="actions">
       <button class="btn btn--primary" @click="api.takeBreakNow">
-        Take a break now
+        {{ t('dashboard.takeBreak') }}
       </button>
       <button v-if="isAnyPaused" class="btn btn--soft" @click="api.resumeBreaks">
-        Resume
+        {{ t('dashboard.resume') }}
       </button>
       <button v-else class="btn btn--soft" @click="api.pauseBreaks">
-        Pause
+        {{ t('dashboard.pause') }}
       </button>
       <button
         class="btn btn--ghost actions__reset"
         @click="api.resetBreaks"
-        title="Restart the break cycle from scratch"
+        :title="t('dashboard.resetTitle')"
       >
-        Reset schedule
+        {{ t('dashboard.reset') }}
       </button>
     </div>
 

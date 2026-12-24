@@ -1,5 +1,8 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
 import { completeWelcome } from '../lib/store'
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -8,22 +11,20 @@ import { completeWelcome } from '../lib/store'
 
     <div class="welcome__inner">
       <div class="welcome__logo">☕</div>
-      <h1 class="welcome__title">Welcome to Ruhzeit</h1>
-      <p class="welcome__sub">A mindful break reminder for healthier work.</p>
+      <h1 class="welcome__title">{{ t('welcome.title') }}</h1>
+      <p class="welcome__sub">{{ t('welcome.subtitle') }}</p>
 
       <ul class="welcome__features">
-        <li><span>👁️</span> Rest your eyes every 10 minutes</li>
-        <li><span>🧘</span> Take a longer break every 30 minutes</li>
-        <li><span>🌿</span> Pauses when you step away</li>
-        <li><span>🔒</span> No account, no telemetry — everything stays on your Mac</li>
+        <li><span>👁️</span> {{ t('welcome.eyes') }}</li>
+        <li><span>🧘</span> {{ t('welcome.long') }}</li>
+        <li><span>🌿</span> {{ t('welcome.away') }}</li>
+        <li><span>🔒</span> {{ t('welcome.private') }}</li>
       </ul>
 
-      <p class="welcome__privacy">
-        Ruhzeit does not collect any data. No analytics, no tracking, no automatic network requests.
-      </p>
+      <p class="welcome__privacy">{{ t('welcome.privacy') }}</p>
 
       <button class="btn btn--primary btn--lg" @click="completeWelcome">
-        Get started
+        {{ t('welcome.getStarted') }}
       </button>
     </div>
   </div>

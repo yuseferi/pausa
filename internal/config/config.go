@@ -94,11 +94,37 @@ type IdleConfig struct {
 	MediaCountsAsActivity bool `json:"mediaCountsAsActivity"`
 }
 
+// Language values accepted by GeneralConfig.Language. "system" follows the
+// host OS preferred language; the others are explicit overrides.
+const (
+	LanguageSystem  = "system"
+	LanguageEnglish = "en"
+	LanguageGerman  = "de"
+)
+
+// SupportedLanguages lists explicit language overrides that have translations.
+var SupportedLanguages = []string{LanguageEnglish, LanguageGerman}
+
+// NormalizeLanguage maps any stored/requested language to a supported value.
+// Unknown or empty values fall back to "system".
+func NormalizeLanguage(lang string) string {
+	if lang == LanguageSystem {
+		return LanguageSystem
+	}
+	for _, s := range SupportedLanguages {
+		if lang == s {
+			return lang
+		}
+	}
+	return LanguageSystem
+}
+
 // GeneralConfig holds miscellaneous settings.
 type GeneralConfig struct {
-	StartAtLogin   bool `json:"startAtLogin"`
-	ShowInDock     bool `json:"showInDock"`
-	StatusBarTitle bool `json:"statusBarTitle"` // show countdown text in menu bar
+	StartAtLogin   bool   `json:"startAtLogin"`
+	ShowInDock     bool   `json:"showInDock"`
+	StatusBarTitle bool   `json:"statusBarTitle"` // show countdown text in menu bar
+	Language       string `json:"language"`       // "system", "en", or "de"
 }
 
 // Default returns a sensible default configuration.
@@ -146,6 +172,7 @@ func Default() Config {
 			StartAtLogin:   false,
 			ShowInDock:     false,
 			StatusBarTitle: true,
+			Language:       LanguageSystem,
 		},
 	}
 }
@@ -222,6 +249,12 @@ func (c *Config) Validate() bool {
 
 	// Idle
 	clampDur(&c.Idle.IdleThreshold, 30*time.Second, time.Hour, time.Duration(d.Idle.IdleThreshold))
+
+	// General
+	if norm := NormalizeLanguage(c.General.Language); norm != c.General.Language {
+		c.General.Language = norm
+		changed = true
+	}
 
 	return changed
 }

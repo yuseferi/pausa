@@ -10,9 +10,9 @@
     <div
       class="breathe__circle"
       role="img"
-      aria-label="Breathing guide: breathe in slowly as the circle grows, and out as it shrinks"
+      :aria-label="$t('breathing.aria')"
     >
-      <span class="breathe__label" aria-hidden="true">Breathe</span>
+      <span class="breathe__label" aria-hidden="true">{{ $t('breathing.label') }}</span>
     </div>
   </div>
 </template>

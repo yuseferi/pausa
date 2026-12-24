@@ -559,6 +559,20 @@ double ruhzeit_idle_seconds(void) {
     }
 }
 
+int ruhzeit_system_language_code(void) {
+    @try {
+        NSArray<NSString *> *langs = [NSLocale preferredLanguages];
+        NSString *first = langs.count > 0 ? langs[0] : @"en";
+        if (first.length >= 2) {
+            NSString *code = [[first substringToIndex:2] lowercaseString];
+            if ([code isEqualToString:@"de"]) return 2;
+        }
+    } @catch (NSException *e) {
+        NSLog(@"ruhzeit: system_language exception: %@", e);
+    }
+    return 1;
+}
+
 // Busy detection -------------------------------------------------------------
 //
 // We use two complementary signals:
@@ -803,6 +817,8 @@ static NSButton *makeOverlayButton(NSRect frame, NSString *title, int tag,
 // small (~720x520) windowed mode.
 static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title,
                                    NSString *timer, NSString *tip,
+                                   NSString *remainingLabel, NSString *breatheLabel,
+                                   NSString *skipLabel, NSString *postponeLabel,
                                    NSString *accentHex, BOOL showActions,
                                    id buttonTarget) {
     NSView *root = [[NSView alloc] initWithFrame:frame];
@@ -874,7 +890,7 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
     // "REMAINING" sub-label ----------------------------------------------
     NSTextField *subLabel = makeStyledLabel(
         NSMakeRect(cx - 200, cy + subOffsetY, 400, 22),
-        @"REMAINING", 10, NSFontWeightMedium,
+        [remainingLabel uppercaseString], 10, NSFontWeightMedium,
         [[NSColor whiteColor] colorWithAlphaComponent:0.6]);
     [root addSubview:subLabel];
 
@@ -909,11 +925,11 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         [circle.layer addAnimation:pulse forKey:@"breathe"];
 
         if (!compact) {
-            NSTextField *breatheLabel = makeStyledLabel(
+            NSTextField *breatheLabelView = makeStyledLabel(
                 NSMakeRect(0, circleSize / 2 - 12, circleSize, 20),
-                @"Breathe", 10, NSFontWeightSemibold,
+                breatheLabel, 10, NSFontWeightSemibold,
                 [[NSColor whiteColor] colorWithAlphaComponent:0.8]);
-            [circle addSubview:breatheLabel];
+            [circle addSubview:breatheLabelView];
         }
         [root addSubview:circle];
     }
@@ -923,10 +939,10 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         CGFloat gap = 16;
         NSButton *postpone = makeOverlayButton(
             NSMakeRect(cx - btnW - gap / 2, btnY, btnW, btnH),
-            @"Postpone", RUHZEIT_OVERLAY_POSTPONE, buttonTarget, YES);
+            postponeLabel, RUHZEIT_OVERLAY_POSTPONE, buttonTarget, YES);
         NSButton *skip = makeOverlayButton(
             NSMakeRect(cx + gap / 2, btnY, btnW, btnH),
-            @"Skip", RUHZEIT_OVERLAY_SKIP, buttonTarget, NO);
+            skipLabel, RUHZEIT_OVERLAY_SKIP, buttonTarget, NO);
         [root addSubview:postpone];
         [root addSubview:skip];
     }
@@ -966,12 +982,18 @@ static NSRect frameForScreen(NSScreen *screen, BOOL fullscreen) {
 
 void ruhzeit_overlays_create(const char *kind, const char *title,
                            const char *timer, const char *tip,
+                           const char *remainingLabel, const char *breatheLabel,
+                           const char *skipLabel, const char *postponeLabel,
                            const char *hexAccent, int showActions,
                            int fullscreen, int currentScreenOnly) {
     NSString *kindStr   = NSStr(kind);
     NSString *titleStr  = NSStr(title);
     NSString *timerStr  = NSStr(timer);
     NSString *tipStr    = NSStr(tip);
+    NSString *remainingStr = NSStr(remainingLabel);
+    NSString *breatheStr   = NSStr(breatheLabel);
+    NSString *skipStr      = NSStr(skipLabel);
+    NSString *postponeStr  = NSStr(postponeLabel);
     NSString *accentStr = NSStr(hexAccent);
     BOOL actions     = (showActions != 0);
     BOOL fs          = (fullscreen != 0);
@@ -1066,8 +1088,9 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                 // labels and buttons are laid out correctly in compact mode.
                 NSView *root = buildOverlayContent(
                     NSMakeRect(0, 0, panelFrame.size.width, panelFrame.size.height),
-                    kindStr, titleStr, timerStr, tipStr, accentStr,
-                    actions, gOverlayTarget);
+                    kindStr, titleStr, timerStr, tipStr,
+                    remainingStr, breatheStr, skipStr, postponeStr,
+                    accentStr, actions, gOverlayTarget);
 
                 if (!fs) {
                     // Compact mode: clip the content to a rounded rect so

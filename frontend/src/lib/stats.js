@@ -2,8 +2,14 @@
 // Day objects are shaped { date: 'YYYY-MM-DD', taken, skipped, postponed,
 // natural, breakSeconds } and ordered oldest → newest, ending today.
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const WEEKDAYS = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
+}
+const MONTHS = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+}
 
 // Breaks that count as actual rest: completed breaks plus natural breaks
 // credited from away time. Skips and postpones do not count.
@@ -79,20 +85,22 @@ export function parseDay(dateStr) {
   return new Date(y, m - 1, d)
 }
 
-export function weekdayLabel(dateStr) {
+export function weekdayLabel(dateStr, locale = 'en') {
   const d = parseDay(dateStr)
-  return d ? WEEKDAYS[d.getDay()] : ''
+  const arr = WEEKDAYS[locale] || WEEKDAYS.en
+  return d ? arr[d.getDay()] : ''
 }
 
-export function shortMonthDay(dateStr) {
+export function shortMonthDay(dateStr, locale = 'en') {
   const d = parseDay(dateStr)
-  return d ? `${MONTHS[d.getMonth()]} ${d.getDate()}` : ''
+  const arr = MONTHS[locale] || MONTHS.en
+  return d ? `${arr[d.getMonth()]} ${d.getDate()}` : ''
 }
 
-export function formatDayRange(days) {
+export function formatDayRange(days, locale = 'en') {
   if (!Array.isArray(days) || days.length === 0) return ''
   const first = days[0]?.date
   const last = days[days.length - 1]?.date
-  if (first === last) return shortMonthDay(first)
-  return `${shortMonthDay(first)} – ${shortMonthDay(last)}`
+  if (first === last) return shortMonthDay(first, locale)
+  return `${shortMonthDay(first, locale)} – ${shortMonthDay(last, locale)}`
 }

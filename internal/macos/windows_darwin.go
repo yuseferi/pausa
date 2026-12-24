@@ -76,6 +76,10 @@ type OverlayOptions struct {
 	Timer             string // initial countdown text ("00:20")
 	Tip               string // exercise tip text
 	HexAccent         string // gradient base color (e.g. "#0ea5e9")
+	RemainingLabel    string // "REMAINING"
+	BreatheLabel      string // "Breathe"
+	SkipLabel         string // "Skip"
+	PostponeLabel     string // "Postpone"
 	ShowActions       bool   // render Skip / Postpone buttons
 	Fullscreen        bool   // true = edge-to-edge; false = ~720x520 centered card
 	CurrentScreenOnly bool   // true = overlay only the screen with the cursor
@@ -90,11 +94,19 @@ func CreateOverlays(opts OverlayOptions) {
 	cTimer := C.CString(opts.Timer)
 	cTip := C.CString(opts.Tip)
 	cAccent := C.CString(opts.HexAccent)
+	cRemaining := C.CString(opts.RemainingLabel)
+	cBreathe := C.CString(opts.BreatheLabel)
+	cSkip := C.CString(opts.SkipLabel)
+	cPostpone := C.CString(opts.PostponeLabel)
 	defer C.free(unsafe.Pointer(cKind))
 	defer C.free(unsafe.Pointer(cTitle))
 	defer C.free(unsafe.Pointer(cTimer))
 	defer C.free(unsafe.Pointer(cTip))
 	defer C.free(unsafe.Pointer(cAccent))
+	defer C.free(unsafe.Pointer(cRemaining))
+	defer C.free(unsafe.Pointer(cBreathe))
+	defer C.free(unsafe.Pointer(cSkip))
+	defer C.free(unsafe.Pointer(cPostpone))
 
 	sa, fs, co := C.int(0), C.int(0), C.int(0)
 	if opts.ShowActions {
@@ -106,7 +118,7 @@ func CreateOverlays(opts OverlayOptions) {
 	if opts.CurrentScreenOnly {
 		co = 1
 	}
-	C.ruhzeit_overlays_create(cKind, cTitle, cTimer, cTip, cAccent, sa, fs, co)
+	C.ruhzeit_overlays_create(cKind, cTitle, cTimer, cTip, cRemaining, cBreathe, cSkip, cPostpone, cAccent, sa, fs, co)
 }
 
 // UpdateOverlayTimer changes the displayed timer on all overlay windows.

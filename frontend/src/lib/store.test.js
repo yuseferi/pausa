@@ -8,6 +8,7 @@ vi.mock('./api', () => ({
     getSnapshot: vi.fn(),
     getCapabilities: vi.fn(),
     getStatsHistory: vi.fn(),
+    getSystemLanguage: vi.fn(),
     isFirstLaunch: vi.fn(),
     saveConfig: vi.fn(),
     markFirstLaunchComplete: vi.fn(),
@@ -57,6 +58,7 @@ beforeAll(async () => {
   api.getStatsHistory.mockResolvedValue([
     { date: '2026-01-01', taken: 2, skipped: 0, postponed: 0, natural: 0, breakSeconds: 40 },
   ])
+  api.getSystemLanguage.mockResolvedValue('en')
   await init()
 })
 

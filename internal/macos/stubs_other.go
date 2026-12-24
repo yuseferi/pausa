@@ -7,6 +7,9 @@ package macos
 
 import "time"
 
+// SystemLanguage returns the user's preferred language as a short code.
+func SystemLanguage() string { return "en" }
+
 type MenuTag int
 type StatusIconState int
 
@@ -92,6 +95,8 @@ const (
 
 type OverlayOptions struct {
 	Kind, Title, Timer, Tip, HexAccent         string
+	RemainingLabel, BreatheLabel               string
+	SkipLabel, PostponeLabel                   string
 	ShowActions, Fullscreen, CurrentScreenOnly bool
 }
 

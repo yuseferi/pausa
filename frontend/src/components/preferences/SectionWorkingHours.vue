@@ -3,7 +3,9 @@ import { computed } from 'vue'
 
 const model = defineModel({ required: true })
 
-const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const dayLabels = [
+  'days.sun', 'days.mon', 'days.tue', 'days.wed', 'days.thu', 'days.fri', 'days.sat',
+]
 
 const startTime = computed({
   get: () => minsToTime(model.value.startMinute),
@@ -29,8 +31,8 @@ function timeToMins(t) {
   <section>
     <label class="field">
       <span class="field__label">
-        Restrict to working hours
-        <small class="field__hint">Breaks only fire during your work schedule.</small>
+        {{ $t('prefs.workingHours.restrict') }}
+        <small class="field__hint">{{ $t('prefs.workingHours.hint') }}</small>
       </span>
       <span class="toggle">
         <input type="checkbox" v-model="model.enabled" />
@@ -40,23 +42,23 @@ function timeToMins(t) {
 
     <template v-if="model.enabled">
       <label class="field">
-        <span class="field__label">Start</span>
+        <span class="field__label">{{ $t('prefs.workingHours.start') }}</span>
         <input class="field__input" type="time" v-model="startTime" />
       </label>
       <label class="field">
-        <span class="field__label">End</span>
+        <span class="field__label">{{ $t('prefs.workingHours.end') }}</span>
         <input class="field__input" type="time" v-model="endTime" />
       </label>
 
       <div class="field">
-        <span class="field__label">Active days</span>
+        <span class="field__label">{{ $t('prefs.workingHours.activeDays') }}</span>
         <div class="days">
           <button v-for="(label, i) in dayLabels" :key="i"
                   type="button"
                   class="day"
                   :class="{ 'day--on': model.days[i] }"
                   @click="model.days[i] = !model.days[i]">
-            {{ label }}
+            {{ $t(label) }}
           </button>
         </div>
       </div>

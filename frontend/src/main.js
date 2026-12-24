@@ -1,9 +1,10 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import { init } from './lib/store'
+import { i18n } from './lib/i18n'
 import './style.css'
 
-createApp(App).mount('#app')
+createApp(App).use(i18n).mount('#app')
 
 // Wails injects window.runtime + window.go before dispatching the
 // `wails:ready` window event. If we missed it (race), kick off init
