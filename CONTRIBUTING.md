@@ -36,8 +36,9 @@ make icons   # regenerate the app icon from build/icons/appicon.svg
 
 CI runs the same steps **plus** two things `make check` does not: it generates
 the Wails bindings (`wails3 generate bindings -clean -time-type=string -d frontend/bindings`)
-and runs `golangci-lint`. Run `make bindings` locally if you need the generated
-bindings (the frontend unit tests do not — they stub their boundaries).
+and runs `golangci-lint`. Frontend builds require the generated bindings; run
+`make bindings` locally before `npm run build` (the frontend unit tests do not —
+they stub their boundaries; `make check` generates them automatically).
 
 Frontend:
 
@@ -46,6 +47,7 @@ cd frontend
 npm run lint
 npm run test        # vitest (unit + component), no generated bindings needed
 npm run test:watch  # watch mode
+# `make bindings` from the repo root first, then:
 npm run build
 ```
 

@@ -38,7 +38,7 @@ test: seed-dist
 	go test -race $(GO_PKGS)
 	go build $(GO_PKGS)
 
-check: test
+check: test bindings
 	GOOS=linux CGO_ENABLED=0 go build -tags purego $(GO_PKGS)
 	GOOS=windows CGO_ENABLED=0 go build $(GO_PKGS)
 	cd frontend && npm run lint

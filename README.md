@@ -443,8 +443,10 @@ The explicit package list (instead of `./...`) keeps Go tooling out of
 **Frontend:**
 
 ```bash
+make bindings   # required before a fresh Vite build (make check does this)
 cd frontend
 npm run lint
+npm run test
 npm run build
 ```
 
