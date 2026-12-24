@@ -124,6 +124,7 @@ static RuhzeitMenuTarget            *gMenuTarget    = nil;
 static RuhzeitOverlayTarget         *gOverlayTarget = nil;
 static RuhzeitNotifDelegate         *gNotifDelegate = nil;
 static NSMutableArray<NSWindow *> *gOverlays      = nil;
+static id                           gOverlayKeyMonitor = nil;
 static BOOL                        gNotifReady    = NO;
 
 // View tags used to find label/button subviews for updates later.
@@ -769,6 +770,49 @@ static NSColor *colorFromHex(NSString *hex, CGFloat alpha) {
     return [NSColor colorWithRed:r green:g blue:b alpha:alpha];
 }
 
+// prefersReducedMotion mirrors the system "Reduce motion" accessibility
+// setting so the native overlay does not animate when the user opted out.
+static BOOL prefersReducedMotion(void) {
+    return [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion];
+}
+
+// installOverlayKeyMonitor routes P (postpone), Escape (skip), and Space
+// (skip) while a break overlay is open. Button activation via Space/Return is
+// left to AppKit when a button is focused, and modified shortcuts pass through.
+static void installOverlayKeyMonitor(void) {
+    if (gOverlayKeyMonitor != nil) return;
+    gOverlayKeyMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
+        handler:^NSEvent *(NSEvent *event) {
+            if (gOverlays == nil || gOverlays.count == 0) return event;
+            NSEventModifierFlags mods = event.modifierFlags &
+                (NSEventModifierFlagCommand | NSEventModifierFlagOption |
+                 NSEventModifierFlagControl | NSEventModifierFlagShift);
+            if (mods != 0) return event;
+
+            NSResponder *fr = NSApp.keyWindow.firstResponder;
+            BOOL activateFocusedButton = [fr isKindOfClass:[NSButton class]] &&
+                (event.keyCode == 49 || event.keyCode == 36);
+            if (activateFocusedButton) return event;
+
+            if (event.keyCode == 53 || event.keyCode == 49) {
+                ruhzeitOverlayAction(RUHZEIT_OVERLAY_SKIP);
+                return nil;
+            }
+            NSString *chars = event.charactersIgnoringModifiers.lowercaseString;
+            if ([chars isEqualToString:@"p"]) {
+                ruhzeitOverlayAction(RUHZEIT_OVERLAY_POSTPONE);
+                return nil;
+            }
+            return event;
+        }];
+}
+
+static void removeOverlayKeyMonitor(void) {
+    if (gOverlayKeyMonitor == nil) return;
+    [NSEvent removeMonitor:gOverlayKeyMonitor];
+    gOverlayKeyMonitor = nil;
+}
+
 // makeStyledLabel returns a non-bordered, non-editable, transparent NSTextField.
 static NSTextField *makeStyledLabel(NSRect frame, NSString *text, CGFloat fontSize,
                                     NSFontWeight weight, NSColor *color) {
@@ -796,6 +840,7 @@ static NSButton *makeOverlayButton(NSRect frame, NSString *title, int tag,
     b.action = @selector(buttonClicked:);
     b.tag = tag;
     b.bordered = NO;
+    b.accessibilityLabel = title;
     b.wantsLayer = YES;
     b.layer.cornerRadius = 12.0;
     b.layer.backgroundColor = primary
@@ -924,11 +969,13 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
     [root addSubview:badge];
 
     NSView *dot = [[NSView alloc] initWithFrame:NSMakeRect(14, (badgeH - dotSize) / 2, dotSize, dotSize)];
+    dot.accessibilityHidden = YES;
     dot.wantsLayer = YES;
     dot.layer.cornerRadius = dotSize / 2;
     dot.layer.backgroundColor = [NSColor colorWithRed:0.52 green:0.94 blue:0.63 alpha:1.0].CGColor;
     [badge addSubview:dot];
 
+    titleLabel.accessibilityLabel = title;
     titleLabel.frame = NSMakeRect(24, (badgeH - titleLabel.frame.size.height) / 2, titleW, titleLabel.frame.size.height);
     [badge addSubview:titleLabel];
 
@@ -937,6 +984,7 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         NSMakeRect(cx - 300, cy + timerOffsetY, 600, timerHeight),
         timer, timerSize, NSFontWeightUltraLight, [NSColor whiteColor]);
     timerLabel.tag = RUHZEIT_TAG_TIMER;
+    timerLabel.accessibilityLabel = remainingLabel;
     [root addSubview:timerLabel];
 
     // "REMAINING" sub-label ----------------------------------------------
@@ -944,6 +992,9 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         NSMakeRect(cx - 200, cy + subOffsetY, 400, 22),
         [remainingLabel uppercaseString], 10, NSFontWeightMedium,
         [[NSColor whiteColor] colorWithAlphaComponent:0.6]);
+    // The timer carries the localized "remaining" label for VoiceOver.
+    subLabel.accessibilityHidden = YES;
+    subLabel.cell.accessibilityElement = NO;
     [root addSubview:subLabel];
 
     // Tip -----------------------------------------------------------------
@@ -964,22 +1015,25 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
                                          cy + circleOffsetY - (ringSize - circleSize) / 2,
                                          ringSize, ringSize)];
             halo.wantsLayer = YES;
+            halo.accessibilityHidden = YES;
             halo.layer.cornerRadius = ringSize / 2;
             halo.layer.backgroundColor = [NSColor clearColor].CGColor;
             halo.layer.borderWidth = 1.0;
             halo.layer.borderColor = [[NSColor whiteColor]
                 colorWithAlphaComponent:ring == 0 ? 0.18 : 0.10].CGColor;
 
-            CABasicAnimation *haloPulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
-            haloPulse.fromValue = @0.94;
-            haloPulse.toValue   = @1.10;
-            haloPulse.duration  = 4.0;
-            haloPulse.autoreverses = YES;
-            haloPulse.repeatCount = HUGE_VALF;
-            haloPulse.timeOffset = ring * 0.25;
-            haloPulse.timingFunction = [CAMediaTimingFunction
-                functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
-            [halo.layer addAnimation:haloPulse forKey:@"breathe-halo"];
+            if (!prefersReducedMotion()) {
+                CABasicAnimation *haloPulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+                haloPulse.fromValue = @0.94;
+                haloPulse.toValue   = @1.10;
+                haloPulse.duration  = 4.0;
+                haloPulse.autoreverses = YES;
+                haloPulse.repeatCount = HUGE_VALF;
+                haloPulse.timeOffset = ring * 0.25;
+                haloPulse.timingFunction = [CAMediaTimingFunction
+                    functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+                [halo.layer addAnimation:haloPulse forKey:@"breathe-halo"];
+            }
             [root addSubview:halo];
         }
 
@@ -991,22 +1045,29 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         circle.layer.cornerRadius = circleSize / 2;
         circle.layer.backgroundColor =
             [[NSColor whiteColor] colorWithAlphaComponent:0.15].CGColor;
+        circle.accessibilityElement = YES;
+        circle.accessibilityRole = NSAccessibilityImageRole;
+        circle.accessibilityLabel = breatheLabel;
 
-        CABasicAnimation *pulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
-        pulse.fromValue = @1.0;
-        pulse.toValue   = @1.4;
-        pulse.duration  = 4.0;
-        pulse.autoreverses = YES;
-        pulse.repeatCount  = HUGE_VALF;
-        pulse.timingFunction = [CAMediaTimingFunction
-            functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
-        [circle.layer addAnimation:pulse forKey:@"breathe"];
+        if (!prefersReducedMotion()) {
+            CABasicAnimation *pulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+            pulse.fromValue = @1.0;
+            pulse.toValue   = @1.4;
+            pulse.duration  = 4.0;
+            pulse.autoreverses = YES;
+            pulse.repeatCount  = HUGE_VALF;
+            pulse.timingFunction = [CAMediaTimingFunction
+                functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+            [circle.layer addAnimation:pulse forKey:@"breathe"];
+        }
 
         if (!compact) {
             NSTextField *breatheLabelView = makeStyledLabel(
                 NSMakeRect(0, circleSize / 2 - 12, circleSize, 20),
                 breatheLabel, 10, NSFontWeightSemibold,
                 [[NSColor whiteColor] colorWithAlphaComponent:0.8]);
+            breatheLabelView.accessibilityHidden = YES;
+            breatheLabelView.cell.accessibilityElement = NO;
             [circle addSubview:breatheLabelView];
         }
         [root addSubview:circle];
@@ -1033,12 +1094,19 @@ static NSView *buildOverlayContent(NSRect frame, NSString *kind, NSString *title
         NSButton *skip = makeOverlayButton(
             NSMakeRect(x, btnY, btnW, btnH),
             skipLabel, RUHZEIT_OVERLAY_SKIP, buttonTarget, NO);
+        postpone.accessibilityLabel = postponeLabel;
+        snooze5.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", postponeLabel, snooze5Label];
+        snooze15.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", postponeLabel, snooze15Label];
+        skip.accessibilityLabel = skipLabel;
         [root addSubview:postpone];
         [root addSubview:snooze5];
         [root addSubview:snooze15];
         [root addSubview:skip];
     }
 
+    root.accessibilityElement = YES;
+    root.accessibilityRole = NSAccessibilityGroupRole;
+    root.accessibilityLabel = [NSString stringWithFormat:@"Ruhzeit — %@", title];
     return root;
 }
 
@@ -1199,6 +1267,14 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                 }
 
                 win.contentView = root;
+                win.title = titleStr;
+                win.accessibilityLabel = [NSString stringWithFormat:@"Ruhzeit — %@", titleStr];
+                for (NSView *v in root.subviews) {
+                    if ([v isKindOfClass:[NSButton class]] && v.tag == RUHZEIT_OVERLAY_POSTPONE) {
+                        win.initialFirstResponder = v;
+                        break;
+                    }
+                }
 
                 [win orderFrontRegardless];
 
@@ -1219,6 +1295,7 @@ void ruhzeit_overlays_create(const char *kind, const char *title,
                       win.frame.size.width, win.frame.size.height,
                       (win.screen == screen ? @"OK" : @"MISMATCH"));
             }
+            if (gOverlays.count > 0) installOverlayKeyMonitor();
             NSLog(@"ruhzeit: %lu overlays active", (unsigned long)gOverlays.count);
         } @catch (NSException *e) {
             NSLog(@"ruhzeit: overlays_create exception: %@", e);
@@ -1248,6 +1325,7 @@ void ruhzeit_overlays_close(void) {
     onMain(^{
         if (gOverlays == nil) return;
         @try {
+            removeOverlayKeyMonitor();
             for (NSWindow *w in gOverlays) [w close];
             [gOverlays removeAllObjects];
         } @catch (NSException *e) {

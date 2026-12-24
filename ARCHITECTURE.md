@@ -205,7 +205,9 @@ a paused state.
   on every fullscreen Space, raised to `NSScreenSaverWindowLevel` so it covers
   the menu bar and Dock. Native AppKit draws the countdown, breathing guide,
   tips, and action buttons (Postpone, +5m, +15m, Skip); clicks route through
-  exported Go callbacks into the scheduler.
+  exported Go callbacks into the scheduler. The panel exposes VoiceOver labels
+  and button actions, intercepts P/Esc/Space while open, and honors Reduce
+  Motion for its breathing animations.
 
 All AppKit calls dispatch onto the main queue inside `bridge.m`, so Go
 callers can safely invoke them from any goroutine.
