@@ -1,3 +1,9 @@
+## [2.5.0](https://github.com/yuseferi/ruhzeit/compare/v2.4.0...v2.5.0) (2026-12-24)
+
+### Features
+
+* **a11y:** improve break overlay focus, keyboard, and reduced-motion support ([01ee6cd](https://github.com/yuseferi/ruhzeit/commit/01ee6cdce7fa72757d8e2ff393ac86168db8e70b))
+
 ## [2.4.0](https://github.com/yuseferi/ruhzeit/compare/v2.3.0...v2.4.0) (2026-12-24)
 
 ### Features
