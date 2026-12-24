@@ -2,46 +2,61 @@
 <!--
   Ruhzeit app icon. 1024x1024 master.
 
-  Concept: a break *timer*. A bold countdown ring (a ~280deg progress arc on a
-  faint track) reads as "time until your next break", with the pause bars at
-  its centre carrying the product's core verb. The ring is intentionally thick
-  so it survives downscaling to 16px as a clean circle, where the bars remain
-  the instantly-recognisable silhouette.
+  Concept: a quiet horizon. A warm sun rests on a calm sea at dusk, with a
+  soft reflection underneath. It reads as "the workday is over, it is time to
+  rest" — the idea behind Ruhzeit — while staying calm, warm, and distinct
+  from the many blue pause-icon break reminders.
 
   Design notes:
   - macOS squircle: 824/1024 canvas with a 185 corner radius (Apple's Big Sur
     icon grid), leaving standard padding for macOS's own icon mask.
-  - Background: sky -> blue diagonal gradient with a soft top-left highlight,
-    a top rim light, and a subtle bottom inner shade for depth.
-  - Ring: radius 280, stroke 84 (>= ~1.3px at 16px). The 80deg gap is centred
-    on 12 o'clock so the mark is symmetric about the vertical axis.
-  - Foreground: two rounded white pause bars with a soft drop shadow.
-
-  Regenerate the .icns / .iconset / menu-bar PNGs with build-icons.sh.
+  - Background: deep twilight blue -> teal vertical gradient, with a soft warm
+    glow around the sun and a top-left highlight for depth.
+  - Foreground: a large half-sun clipped at the horizon line, plus rounded
+    reflection bars. The silhouette is kept bold so it survives 16px.
+  - Regenerate the .icns / .iconset / menu-bar PNGs with build-icons.sh.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1">
-      <stop offset="0%"   stop-color="#7dd3fc"/>
-      <stop offset="48%"  stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
+    <clipPath id="squircleClip">
+      <rect x="100" y="100" width="824" height="824" rx="185" ry="185"/>
+    </clipPath>
+    <clipPath id="aboveHorizon">
+      <rect x="100" y="100" width="824" height="484"/>
+    </clipPath>
+
+    <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%"   stop-color="#0b1f3a"/>
+      <stop offset="46%"  stop-color="#0e4f68"/>
+      <stop offset="100%" stop-color="#0f766e"/>
     </linearGradient>
 
-    <radialGradient id="glow" cx="0.32" cy="0.22" r="0.85">
-      <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.42"/>
-      <stop offset="45%"  stop-color="#ffffff" stop-opacity="0.07"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    <radialGradient id="skyGlow" cx="0.5" cy="0.57" r="0.46">
+      <stop offset="0%"   stop-color="#ffd38a" stop-opacity="0.38"/>
+      <stop offset="45%"  stop-color="#ffb86b" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#ffb86b" stop-opacity="0"/>
     </radialGradient>
 
     <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.45"/>
-      <stop offset="20%"  stop-color="#ffffff" stop-opacity="0.05"/>
+      <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.20"/>
+      <stop offset="16%"  stop-color="#ffffff" stop-opacity="0.03"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
 
     <linearGradient id="bottomShade" x1="0" y1="0" x2="0" y2="1">
       <stop offset="55%"  stop-color="#000000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#0b1220" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#06131f" stop-opacity="0.34"/>
+    </linearGradient>
+
+    <linearGradient id="sun" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%"   stop-color="#fff3cf"/>
+      <stop offset="58%"  stop-color="#ffd88a"/>
+      <stop offset="100%" stop-color="#ffb45c"/>
+    </linearGradient>
+
+    <linearGradient id="sea" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%"   stop-color="#0c4a58" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#082f3f" stop-opacity="0.82"/>
     </linearGradient>
 
     <filter id="squircleShadow" x="-15%" y="-10%" width="130%" height="125%">
@@ -51,39 +66,51 @@
       <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
 
-    <filter id="ringShadow" x="-35%" y="-35%" width="170%" height="170%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="16"/>
-      <feOffset dx="0" dy="8" result="o"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.18"/></feComponentTransfer>
-      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    <filter id="sunGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="28"/>
     </filter>
 
-    <filter id="barShadow" x="-45%" y="-45%" width="190%" height="190%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
-      <feOffset dx="0" dy="9" result="o"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.26"/></feComponentTransfer>
+    <filter id="lineShadow" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dx="0" dy="5" result="o"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.18"/></feComponentTransfer>
       <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
 
+  <!-- soft squircle drop shadow behind the clipped artwork -->
   <g filter="url(#squircleShadow)">
-    <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#bg)"/>
-    <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#glow)"/>
-    <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#rim)"/>
-    <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#bottomShade)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="#0e4f68"/>
   </g>
 
-  <!-- timer ring: faint full track + bold countdown arc (gap centred at 12 o'clock) -->
-  <circle cx="512" cy="512" r="280" fill="none"
-          stroke="#ffffff" stroke-opacity="0.18" stroke-width="84"/>
-  <g filter="url(#ringShadow)">
-    <path d="M 692 297.5 A 280 280 0 1 1 332 297.5" fill="none"
-          stroke="#ffffff" stroke-opacity="0.96" stroke-width="84" stroke-linecap="round"/>
-  </g>
+  <g clip-path="url(#squircleClip)">
+    <!-- sky -->
+    <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#skyGlow)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#rim)"/>
 
-  <!-- pause bars -->
-  <g filter="url(#barShadow)" fill="#ffffff">
-    <rect x="394" y="389" width="92" height="246" rx="46" ry="46"/>
-    <rect x="538" y="389" width="92" height="246" rx="46" ry="46"/>
+    <!-- sea below the horizon -->
+    <rect x="100" y="584" width="824" height="340" fill="url(#sea)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#bottomShade)"/>
+
+    <!-- sun: a warm half-disc resting on the horizon -->
+    <circle cx="512" cy="584" r="200" fill="#ffd88a" opacity="0.48" filter="url(#sunGlow)"/>
+    <circle cx="512" cy="584" r="200" fill="url(#sun)" clip-path="url(#aboveHorizon)"/>
+
+    <!-- horizon line -->
+    <g filter="url(#lineShadow)">
+      <rect x="182" y="564" width="660" height="40" rx="20" ry="20" fill="#ffe3a8"/>
+    </g>
+
+    <!-- reflection bars on the water -->
+    <g filter="url(#lineShadow)">
+      <rect x="330" y="638" width="364" height="30" rx="15" ry="15" fill="#ffd88a" opacity="0.55"/>
+      <rect x="394" y="686" width="236" height="26" rx="13" ry="13" fill="#ffd88a" opacity="0.38"/>
+      <rect x="446" y="728" width="132" height="22" rx="11" ry="11" fill="#ffd88a" opacity="0.24"/>
+    </g>
+
+    <!-- tiny stars for the larger icon sizes -->
+    <circle cx="318" cy="284" r="8" fill="#fff3cf" opacity="0.52"/>
+    <circle cx="694" cy="244" r="6" fill="#fff3cf" opacity="0.40"/>
   </g>
 </svg>
