@@ -189,6 +189,7 @@ The timer resumes automatically when you're free again. Preferences → Detectio
 - Menu-bar-first design with a native status item and dynamic icon
 - Native notifications with action buttons
 - Automatically restores focus to your previous app after breaks, including fullscreen apps
+- Keyboard-first break controls (**P** postpone, **Esc** / **Space** skip) with screen-reader labels and reduced-motion support
 
 ### Language Support
 
@@ -332,7 +333,6 @@ Yes. Break overlays are native panels that render above fullscreen Spaces, and c
 - Firefox support for muted-tab detection ([#93](https://github.com/yuseferi/ruhzeit/issues/93))
 - Background browser-tab media detection
 - First-run guided setup with rhythm presets and break preview ([#97](https://github.com/yuseferi/ruhzeit/issues/97))
-- Accessibility pass for the break overlay and preferences ([#98](https://github.com/yuseferi/ruhzeit/issues/98))
 - Opt-in automatic update checks and update banner ([#99](https://github.com/yuseferi/ruhzeit/issues/99))
 - Custom exercise and break-tip editor ([#94](https://github.com/yuseferi/ruhzeit/issues/94))
 - Break sounds, end-of-break cues, and ambient audio ([#95](https://github.com/yuseferi/ruhzeit/issues/95))

@@ -258,6 +258,9 @@ watch(ready, (isReady) => { if (isReady) focusDialog() })
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay, .modal { animation: none; }
+}
 
 .modal__header {
   display: flex;

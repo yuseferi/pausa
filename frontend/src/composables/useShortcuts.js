@@ -4,21 +4,42 @@
 
 import { onMounted, onUnmounted } from 'vue'
 
+const isTypingTarget = (el) =>
+  !!el && (
+    el.tagName === 'INPUT' ||
+    el.tagName === 'TEXTAREA' ||
+    el.tagName === 'SELECT' ||
+    el.isContentEditable
+  )
+
+const isNativeActivationTarget = (el) =>
+  !!el && (
+    el.tagName === 'BUTTON' ||
+    el.tagName === 'A' ||
+    el.getAttribute?.('role') === 'button'
+  )
+
 export function useShortcuts(map) {
   const handler = (e) => {
-    // Ignore when typing in form fields
-    const t = e.target
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
+    if (e.defaultPrevented || e.isComposing || e.repeat) return
+
+    // Ignore when typing in form fields.
+    if (isTypingTarget(e.target)) return
+
+    // Let Space/Enter activate a focused button or link natively instead of
+    // hijacking them as global single-key shortcuts.
+    if ((e.code === 'Space' || e.code === 'Enter') && isNativeActivationTarget(e.target)) {
       return
     }
+
     const parts = []
     if (e.metaKey)  parts.push('Meta')
     if (e.ctrlKey)  parts.push('Ctrl')
     if (e.shiftKey) parts.push('Shift')
     if (e.altKey)   parts.push('Alt')
-    parts.push(e.code)
-    const combo = parts.join('+')
-    const fn = map[combo] || map[e.code]
+    const combo = [...parts, e.code].join('+')
+    const plainKey = parts.length === 0
+    const fn = map[combo] || (plainKey ? map[e.code] : undefined)
     if (typeof fn === 'function') {
       e.preventDefault()
       fn(e)

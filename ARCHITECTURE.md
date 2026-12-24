@@ -215,6 +215,10 @@ callers can safely invoke them from any goroutine.
   no Vuex — just `import { state, api } from './lib/store'`.
 - User-visible strings go through `vue-i18n` (`lib/i18n.js`, 40 locale files),
   with RTL direction applied for Arabic, Farsi, Urdu, and Hebrew.
+- Accessibility: the break overlay is a labelled modal dialog with focus
+  entry/trap/restore, modifier-safe keyboard shortcuts (P postpone,
+  Esc/Space skip), a described countdown timer, and reduced-motion rules
+  across breathing, break, preferences, and global transitions.
 - The break countdown is driven by `EventBreakTick` events from the
   scheduler. Vue *never* runs its own setInterval for the break — only the
   next-break-in display uses a `useCountdown` composable, and that

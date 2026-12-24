@@ -6,7 +6,7 @@
 //
 // We never run our own countdown. The UI just renders what the store says.
 
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { state, api } from '../lib/store'
 import { useShortcuts } from '../composables/useShortcuts'
@@ -32,10 +32,67 @@ useShortcuts({
   KeyP:          () => api.postponeBreak(),
   Space:         () => api.skipBreak(),
 })
+
+// --- Accessibility ---------------------------------------------------------
+// Move focus into the fullscreen dialog, keep Tab inside it, and restore focus
+// when the break view closes. The native host also restores the previously
+// active application after the break.
+const dialogEl = ref(null)
+let previouslyFocused = null
+
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
+const onKeydown = (e) => {
+  if (e.key !== 'Tab' || !dialogEl.value) return
+  const nodes = Array.from(dialogEl.value.querySelectorAll(FOCUSABLE))
+    .filter((n) => !n.hasAttribute('hidden') && n.getAttribute('aria-hidden') !== 'true')
+  if (nodes.length === 0) return
+
+  const first = nodes[0]
+  const last = nodes[nodes.length - 1]
+  const active = document.activeElement
+  const onContainerOrOutside = !dialogEl.value.contains(active) || active === dialogEl.value
+
+  if (e.shiftKey && (active === first || onContainerOrOutside)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (active === last || onContainerOrOutside)) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
+onMounted(async () => {
+  previouslyFocused = document.activeElement
+  window.addEventListener('keydown', onKeydown)
+  await nextTick()
+  dialogEl.value?.focus()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  if (previouslyFocused && previouslyFocused.isConnected && typeof previouslyFocused.focus === 'function') {
+    previouslyFocused.focus()
+  }
+})
 </script>
 
 <template>
-  <div class="break" :class="{ 'break--long': isLong }">
+  <div
+    ref="dialogEl"
+    class="break"
+    :class="{ 'break--long': isLong }"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="break-kind break-heading"
+    tabindex="-1"
+  >
     <div class="break__bg" aria-hidden="true">
       <div class="break__gradient" />
       <div class="break__aurora break__aurora--one" />
@@ -53,12 +110,12 @@ useShortcuts({
     </div>
 
     <div class="break__content">
-      <div class="break__badge">
-        <span class="break__badge-dot" />
+      <div id="break-kind" class="break__badge">
+        <span class="break__badge-dot" aria-hidden="true" />
         {{ title }}
       </div>
 
-      <h1 class="break__heading">{{ heading }}</h1>
+      <h1 id="break-heading" class="break__heading">{{ heading }}</h1>
 
       <ExerciseTip v-if="showTip" :tip="state.break.tip" />
 
@@ -72,26 +129,48 @@ useShortcuts({
       </div>
 
       <div class="break__actions">
-        <button class="btn break__btn" @click="api.postponeBreak">
+        <button
+          type="button"
+          class="btn break__btn"
+          :aria-label="t('break.postpone')"
+          aria-keyshortcuts="P"
+          @click="api.postponeBreak"
+        >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="8.5" />
             <path d="M12 7.5V12l3 1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           {{ t('break.postpone') }}
-          <kbd>P</kbd>
+          <kbd aria-hidden="true">P</kbd>
         </button>
-        <button class="btn break__btn break__btn--snooze" @click="api.snoozeBreak(5)">
+        <button
+          type="button"
+          class="btn break__btn break__btn--snooze"
+          :aria-label="`${t('break.postpone')} +5m`"
+          @click="api.snoozeBreak(5)"
+        >
           +5m
         </button>
-        <button class="btn break__btn break__btn--snooze" @click="api.snoozeBreak(15)">
+        <button
+          type="button"
+          class="btn break__btn break__btn--snooze"
+          :aria-label="`${t('break.postpone')} +15m`"
+          @click="api.snoozeBreak(15)"
+        >
           +15m
         </button>
-        <button class="btn break__btn break__btn--ghost" @click="api.skipBreak">
+        <button
+          type="button"
+          class="btn break__btn break__btn--ghost"
+          :aria-label="t('break.skip')"
+          aria-keyshortcuts="Escape Space"
+          @click="api.skipBreak"
+        >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M7 6.5v11l7-5.5-7-5.5ZM17 6.5v11" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           {{ t('break.skip') }}
-          <kbd>Esc</kbd>
+          <kbd aria-hidden="true">Esc</kbd>
         </button>
       </div>
     </div>
@@ -106,6 +185,11 @@ useShortcuts({
   display: grid;
   place-items: center;
   color: white;
+}
+.break:focus { outline: none; }
+.break :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .break__bg { position: absolute; inset: 0; overflow: hidden; }
@@ -287,8 +371,8 @@ useShortcuts({
 }
 .break__btn--ghost {
   background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.75);
-  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
   box-shadow: none;
 }
 .break__btn--ghost:hover {
@@ -312,5 +396,14 @@ kbd {
 @media (max-width: 520px) {
   .break__heading { font-size: 34px; }
   .break__content { padding: 20px; gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .break__gradient,
+  .break__aurora,
+  .particle,
+  .break__badge-dot { animation: none !important; }
+  .break__btn { transition: none !important; }
+  .break__btn:hover { transform: none; }
 }
 </style>

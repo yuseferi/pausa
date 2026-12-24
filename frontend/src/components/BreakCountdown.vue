@@ -27,7 +27,11 @@ const display = computed(() => formatHMS(props.remaining))
 </script>
 
 <template>
-  <div class="countdown">
+  <div
+    class="countdown"
+    role="timer"
+    :aria-label="`${display} ${$t('countdown.remaining')}`"
+  >
     <div class="countdown__halo" aria-hidden="true" />
     <svg class="countdown__svg" viewBox="0 0 200 200" aria-hidden="true">
       <defs>
@@ -48,7 +52,7 @@ const display = computed(() => formatHMS(props.remaining))
         :stroke-dashoffset="dashoffset"
       />
     </svg>
-    <div class="countdown__inner">
+    <div class="countdown__inner" aria-hidden="true">
       <div class="countdown__time">{{ display }}</div>
       <div class="countdown__label">{{ $t('countdown.remaining') }}</div>
     </div>
@@ -117,7 +121,7 @@ const display = computed(() => formatHMS(props.remaining))
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  opacity: 0.72;
+  opacity: 0.86;
   margin-top: 4px;
 }
 </style>
