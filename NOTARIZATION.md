@@ -7,7 +7,7 @@ the pipeline keeps working.
 
 ## How it works
 
-1. `wails build` produces an ad-hoc–signed `.app`.
+1. The macOS build (via `scripts/package-macos.sh` / `wails3 package`) produces an ad-hoc–signed `.app`.
 2. [`scripts/sign-notarize.sh`](scripts/sign-notarize.sh) re-signs it with the
    Hardened Runtime and entitlements, submits it to Apple's notary service with
    `notarytool`, staples the ticket, verifies with `spctl`, and packages the

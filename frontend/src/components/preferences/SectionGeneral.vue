@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
+import { Browser } from '@wailsio/runtime'
 import { api, state } from '../../lib/store'
 import { LANGUAGE_OPTIONS, languageName } from '../../lib/i18n'
 
@@ -29,7 +29,7 @@ onMounted(async () => {
     const v = await api.getVersion()
     if (v) version.value = v
   } catch {
-    // bindings not regenerated yet (run `wails generate module`)
+    // bindings not regenerated yet (run `make bindings`)
   }
 })
 
@@ -50,7 +50,7 @@ const check = async () => {
 const openReleases = () => {
   const url = result.value?.url || 'https://github.com/yuseferi/ruhzeit/releases/latest'
   try {
-    BrowserOpenURL(url)
+    Browser.OpenURL(url)
   } catch {
     window.open(url, '_blank', 'noopener')
   }

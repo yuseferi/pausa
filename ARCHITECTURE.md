@@ -235,7 +235,7 @@ Every macOS bridge file has a `//go:build darwin` tag and a sibling
 `stubs_other.go` with `//go:build !darwin`. `GOOS=linux CGO_ENABLED=0` and
 `GOOS=windows CGO_ENABLED=0` builds keep CI fast and stop darwin-specific
 imports from leaking outside `internal/macos`; the `Package` CI job then does a
-real cgo `wails build` on both platforms, which is the check that matters for
+real cgo `wails3 build` on both platforms, which is the check that matters for
 GTK/WebKit and the Windows toolchain.
 
 ## Testing
@@ -243,8 +243,8 @@ GTK/WebKit and the Windows toolchain.
 ```
 go test -race ./internal/... .   # 56 tests, ~2s
 go vet ./internal/... .          # zero issues
-GOOS=linux CGO_ENABLED=0 go build ./internal/... .    # cross-compile sanity
-GOOS=windows CGO_ENABLED=0 go build ./internal/... .  # cross-compile sanity
+GOOS=linux CGO_ENABLED=0 go build -tags purego ./internal/... .  # cross-compile sanity
+GOOS=windows CGO_ENABLED=0 go build ./internal/... .             # cross-compile sanity
 npm --prefix frontend run lint            # frontend ESLint (flat/essential)
 npm --prefix frontend run build           # frontend bundle (vite build)
 ```

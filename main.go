@@ -8,12 +8,7 @@ import (
 	"log/slog"
 	"path/filepath"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/menu"
-	"github.com/wailsapp/wails/v2/pkg/menu/keys"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"ruhzeit/internal/breakapp"
 	"ruhzeit/internal/clock"
@@ -74,53 +69,66 @@ func main() {
 	app := breakapp.New(cfgStore, sched, catalog, busySrc, statsStore)
 
 	lang := i18n.Resolve(cfgStore.Get().General.Language, platform.SystemLanguage())
-	appMenu := buildAppMenu(app, lang)
 
-	err = wails.Run(&options.App{
+	services := []application.Service{application.NewService(app)}
+	services = append(services, platform.NotificationServices()...)
+
+	wailsApp := application.New(application.Options{
+		Name:        "Ruhzeit",
+		Description: i18n.T(lang, "about.message"),
+		Services:    services,
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
+		},
+		Mac: application.MacOptions{
+			// Activation policy is switched once the runtime is ready (and
+			// again from SaveConfig) so the window still launches and
+			// activates normally, matching the previous behavior.
+			// macOS stays alive as a menu-bar app when its window is closed.
+			ApplicationShouldTerminateAfterLastWindowClosed: false,
+		},
+		Windows: application.WindowsOptions{
+			DisableQuitOnLastWindowClosed: false,
+		},
+		Linux: application.LinuxOptions{
+			DisableQuitOnLastWindowClosed: false,
+		},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: "com.yuseferi.ruhzeit",
+			OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
+				app.FocusExisting()
+			},
+		},
+	})
+
+	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name:      "main",
 		Title:     "Ruhzeit",
 		Width:     640,
 		Height:    720,
 		MinWidth:  560,
 		MinHeight: 640,
-		// macOS keeps running as a menu-bar app when the window closes, so the
-		// close button hides it. Without a tray to restore it from, closing
-		// must quit instead of stranding a hidden app.
-		HideWindowOnClose: platform.Caps.SystemTray,
-		StartHidden:       false,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		Menu:             appMenu,
-		BackgroundColour: &options.RGBA{R: 17, G: 24, B: 39, A: 1},
-		OnStartup:        app.Startup,
-		OnDomReady:       app.DomReady,
-		OnShutdown:       app.Shutdown,
-		// Prevent a second launch from spinning up a second status item,
-		// busy sampler, and scheduler. Instead, surface the existing window.
-		// UniqueId matches the bundle identifier so the lock and the app
-		// identity stay in sync.
-		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "com.yuseferi.ruhzeit",
-			OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
-				app.FocusExisting()
-			},
-		},
-		Bind:      []interface{}{app},
 		Frameless: true,
-		Mac: &mac.Options{
-			TitleBar: &mac.TitleBar{
-				TitlebarAppearsTransparent: true,
-				HideTitle:                  true,
-				HideTitleBar:               true,
-				FullSizeContent:            true,
-			},
-			About: &mac.AboutInfo{
-				Title:   "Ruhzeit",
-				Message: i18n.T(lang, "about.message"),
+		// v2's frameless macOS window had no titlebar or traffic lights. The
+		// v3 frameless window keeps the native window buttons unless hidden.
+		CloseButtonState:      application.ButtonHidden,
+		MinimiseButtonState:   application.ButtonHidden,
+		MaximiseButtonState:   application.ButtonHidden,
+		FullscreenButtonState: application.ButtonHidden,
+		BackgroundColour:      application.NewRGB(17, 24, 39),
+		URL:                   "/",
+		Mac: application.MacWindow{
+			TitleBar: application.MacTitleBar{
+				AppearsTransparent: true,
+				HideTitle:          true,
+				FullSizeContent:    true,
 			},
 		},
 	})
-	if err != nil {
+
+	wailsApp.Menu.SetApplicationMenu(buildAppMenu(app, lang))
+
+	if err := wailsApp.Run(); err != nil {
 		slog.Error("wails run", "err", err)
 	}
 }
@@ -128,41 +136,40 @@ func main() {
 // buildAppMenu constructs the macOS menu bar (the one at the top of the
 // screen, not the status item). Most operations live in the status bar; this
 // menu provides standard shortcuts.
-func buildAppMenu(app *breakapp.App, lang string) *menu.Menu {
-	m := menu.NewMenu()
-	m.Append(menu.AppMenu())
+func buildAppMenu(app *breakapp.App, lang string) *application.Menu {
+	m := application.NewMenu()
+	m.AddRole(application.AppMenu)
 
 	file := m.AddSubmenu(i18n.T(lang, "menu.file"))
-	file.AddText(i18n.T(lang, "menu.preferences"), keys.CmdOrCtrl(","), func(_ *menu.CallbackData) {
-		app.OpenPreferences()
-	})
+	pref := file.Add(i18n.T(lang, "menu.preferences"))
+	pref.SetAccelerator("cmd+,")
+	pref.OnClick(func(_ *application.Context) { app.OpenPreferences() })
 	file.AddSeparator()
-	file.AddText(i18n.T(lang, "menu.quit"), keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) {
-		app.QuitApp()
-	})
+	quit := file.Add(i18n.T(lang, "menu.quit"))
+	quit.SetAccelerator("cmd+q")
+	quit.OnClick(func(_ *application.Context) { app.QuitApp() })
 
 	br := m.AddSubmenu(i18n.T(lang, "menu.breaks"))
-	br.AddText(i18n.T(lang, "menu.takeBreak"), keys.CmdOrCtrl("b"), func(_ *menu.CallbackData) {
-		app.TakeBreakNow()
-	})
-	br.AddText(i18n.T(lang, "menu.skipBreak"), keys.Combo("s", keys.CmdOrCtrlKey, keys.ShiftKey), func(_ *menu.CallbackData) {
-		app.SkipBreak()
-	})
-	br.AddText(i18n.T(lang, "menu.postponeBreak"), keys.Combo("p", keys.CmdOrCtrlKey, keys.ShiftKey), func(_ *menu.CallbackData) {
-		app.PostponeBreak()
-	})
+	take := br.Add(i18n.T(lang, "menu.takeBreak"))
+	take.SetAccelerator("cmd+b")
+	take.OnClick(func(_ *application.Context) { app.TakeBreakNow() })
+	skip := br.Add(i18n.T(lang, "menu.skipBreak"))
+	skip.SetAccelerator("cmd+shift+s")
+	skip.OnClick(func(_ *application.Context) { app.SkipBreak() })
+	postpone := br.Add(i18n.T(lang, "menu.postponeBreak"))
+	postpone.SetAccelerator("cmd+shift+p")
+	postpone.OnClick(func(_ *application.Context) { app.PostponeBreak() })
 	br.AddSeparator()
-	br.AddText(i18n.T(lang, "menu.pause"), keys.CmdOrCtrl("p"), func(_ *menu.CallbackData) {
-		app.PauseBreaks()
-	})
-	br.AddText(i18n.T(lang, "menu.resume"), keys.CmdOrCtrl("r"), func(_ *menu.CallbackData) {
-		app.ResumeBreaks()
-	})
+	pause := br.Add(i18n.T(lang, "menu.pause"))
+	pause.SetAccelerator("cmd+p")
+	pause.OnClick(func(_ *application.Context) { app.PauseBreaks() })
+	resume := br.Add(i18n.T(lang, "menu.resume"))
+	resume.SetAccelerator("cmd+r")
+	resume.OnClick(func(_ *application.Context) { app.ResumeBreaks() })
 	br.AddSeparator()
-	br.AddText(i18n.T(lang, "menu.reset"), nil, func(_ *menu.CallbackData) {
-		app.ResetBreaks()
-	})
+	reset := br.Add(i18n.T(lang, "menu.reset"))
+	reset.OnClick(func(_ *application.Context) { app.ResetBreaks() })
 
-	m.Append(menu.EditMenu())
+	m.AddRole(application.EditMenu)
 	return m
 }

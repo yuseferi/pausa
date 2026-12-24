@@ -39,8 +39,14 @@ frontend/node_modules/
 # Frontend build output
 frontend/dist/
 
-# Wails development
-frontend/wailsjs/
+# Wails generated bindings
+frontend/bindings/
+
+# Wails v3 local build/tooling state
+.task/
+.wails/
+bin/
+*.syso
 
 # Config files with sensitive data
 *.local
@@ -69,3 +75,8 @@ yarn-error.log*
 /build/darwin/Info.dev.plist
 /build/icons/appicon.icns
 /build/icons/appicon.iconset/
+
+# Wails v3 generated platform icons
+build/darwin/icons.icns
+build/windows/icon.ico
+build/linux/icons/

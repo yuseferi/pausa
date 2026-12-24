@@ -7,9 +7,9 @@ conventions the project follows.
 
 - macOS (Ruhzeit is macOS-only at runtime; non-macOS builds exist only to keep CI
   cross-compiling)
-- Go 1.25+
+- Go 1.26+
 - Node.js 18+
-- [Wails v2 CLI](https://wails.io/) — `go install github.com/wailsapp/wails/v2/cmd/wails@latest`
+- [Wails v3 CLI](https://v3.wails.io/) — `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0`
 - Xcode Command Line Tools
 
 ## Getting started
@@ -21,7 +21,7 @@ cd ruhzeit
 # The Go //go:embed directive needs frontend/dist to exist on a clean checkout.
 mkdir -p frontend/dist && touch frontend/dist/.gitkeep
 
-wails dev          # hot-reloading dev build
+wails3 dev -config build/config.yml   # hot-reloading dev build
 ```
 
 ## Tests and checks
@@ -35,9 +35,9 @@ make icons   # regenerate the app icon from build/icons/appicon.svg
 ```
 
 CI runs the same steps **plus** two things `make check` does not: it generates
-the Wails bindings (`wails generate module`) and runs `golangci-lint`. Run
-`wails generate module` locally if you also need the generated bindings (the
-frontend unit tests do not — they stub their boundaries).
+the Wails bindings (`wails3 generate bindings -clean -time-type=string -d frontend/bindings`)
+and runs `golangci-lint`. Run `make bindings` locally if you need the generated
+bindings (the frontend unit tests do not — they stub their boundaries).
 
 Frontend:
 

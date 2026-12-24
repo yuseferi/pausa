@@ -3,10 +3,11 @@
 # Local release helper for Ruhzeit.
 #
 # What it does:
-#   1. Builds both macOS architectures with Wails
-#   2. Packages each .app bundle into a zip
-#   3. Rewrites Casks/ruhzeit.rb with the new version and checksums
-#   4. Prints the exact next manual steps (commit, tag, push, verify release)
+#   1. Generates Wails v3 bindings and builds the frontend
+#   2. Builds both macOS architectures with Go + the Wails v3 runtime
+#   3. Packages each .app bundle into a zip
+#   4. Rewrites Casks/ruhzeit.rb with the new version and checksums
+#   5. Prints the exact next manual steps (commit, tag, push, verify release)
 #
 # What it does NOT do automatically:
 #   - commit version bumps
@@ -16,9 +17,6 @@
 # NOTARY_KEY_PATH/NOTARY_KEY_ID[/NOTARY_ISSUER] or
 # APPLE_ID/APPLE_APP_PASSWORD/APPLE_TEAM_ID. The Developer ID Application
 # certificate must already be in your login keychain (or pass IDENTITY).
-#
-# Those steps are intentionally left explicit so you can inspect the assets,
-# checksums, and cask diff before publishing.
 
 set -euo pipefail
 
@@ -34,28 +32,35 @@ fi
 VERSION="$1"
 TAG="v${VERSION}"
 
-if ! command -v wails >/dev/null 2>&1; then
-  echo "error: wails CLI not found in PATH" >&2
+if ! command -v wails3 >/dev/null 2>&1; then
+  echo "error: wails3 CLI not found in PATH (install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0)" >&2
   exit 1
 fi
 
 echo "==> Preparing Ruhzeit release ${TAG}"
 echo
 
-echo "==> Building frontend"
-(cd frontend && npm install >/dev/null && npm run build)
+echo "==> Generating bindings and building frontend"
+mkdir -p frontend/dist
+wails3 generate bindings -clean -time-type=string -d frontend/bindings >/dev/null
+(cd frontend && npm ci --no-audit --no-fund >/dev/null 2>&1 || npm install --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+wails3 generate icons -input build/appicon.png -macfilename build/darwin/icons.icns \
+  -windowsfilename build/windows/icon.ico -linuxoutputdir build/linux/icons >/dev/null 2>&1 || true
 
-rm -rf dist
-mkdir -p dist
+rm -rf dist build/bin
+mkdir -p dist build/bin
 
 build_and_zip() {
-  local platform="$1"
+  local goarch="$1"
   local suffix="$2"
 
   echo
-  echo "==> Building ${platform}"
-  wails build -platform "${platform}" \
-    -ldflags "-X ruhzeit/internal/version.Version=${VERSION}"
+  echo "==> Building darwin/${goarch}"
+  GOOS=darwin GOARCH="${goarch}" CGO_ENABLED=1 go build \
+    -tags production -trimpath -buildvcs=false \
+    -ldflags="-w -s -X ruhzeit/internal/version.Version=${VERSION}" \
+    -o build/bin/ruhzeit .
+  scripts/package-macos.sh "${VERSION}" >/dev/null
 
   local zip="dist/ruhzeit-${VERSION}-${suffix}.zip"
   if [[ "${SIGN_NOTARIZE:-0}" == "1" ]]; then
@@ -67,8 +72,8 @@ build_and_zip() {
   fi
 }
 
-build_and_zip "darwin/arm64" "arm64-macos"
-build_and_zip "darwin/amd64" "amd64-macos"
+build_and_zip "arm64" "arm64-macos"
+build_and_zip "amd64" "amd64-macos"
 
 echo
 echo "==> Checksums"

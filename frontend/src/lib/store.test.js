@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 
 // The store reaches the Wails bindings through ./api. Stub the whole module so
-// tests never import wailsjs/ or touch the runtime.
+// tests never import the generated bindings or touch the runtime.
 vi.mock('./api', () => ({
   api: {
     getConfig: vi.fn(),

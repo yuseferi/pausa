@@ -11,7 +11,8 @@ import (
 	"sync"
 	"time"
 
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	application "github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"ruhzeit/internal/config"
 	"ruhzeit/internal/i18n"
@@ -59,8 +60,12 @@ type App struct {
 	statsWG    sync.WaitGroup
 
 	// nativeOnce guards setupStatusBar / setupNotifications so they're only
-	// invoked the first time DomReady fires.
+	// invoked the first time the frontend runtime is ready.
 	nativeOnce sync.Once
+
+	// Wails v3 application and main window, populated in ServiceStartup.
+	wailsApp *application.App
+	window   application.Window
 
 	// Last-known break duration so the front-end can render the right
 	// initial state if it loads mid-break.
@@ -74,7 +79,7 @@ type App struct {
 	lastMenuLang string
 }
 
-// New constructs an App. Call Startup from the Wails OnStartup callback.
+// New constructs an App. Startup is driven by Wails service lifecycle hooks.
 // statsStore may be nil (for example if the stats path could not be
 // resolved), in which case break history is simply not persisted.
 func New(cfg *config.Store, sched *scheduler.Scheduler, catalog *tips.Catalog, busy platform.BusySource, statsStore *stats.Store) *App {
@@ -103,18 +108,64 @@ func New(cfg *config.Store, sched *scheduler.Scheduler, catalog *tips.Catalog, b
 
 // ---------- Wails lifecycle ----------
 
-// Startup is invoked by Wails once the runtime context is ready. It only
+// emit publishes a Wails event to the frontend.
+func (a *App) emit(name string, data ...any) {
+	if app := a.getWailsApp(); app != nil {
+		app.Event.Emit(name, data...)
+	}
+}
+
+func (a *App) getWailsApp() *application.App {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.wailsApp
+}
+
+func (a *App) getWindow() application.Window {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.window
+}
+
+func (a *App) showWindow() {
+	if w := a.getWindow(); w != nil {
+		w.Show()
+	}
+}
+
+// ServiceStartup is invoked by Wails v3 when the application starts. It
 // starts the pure-Go scheduler and event pump; native AppKit setup is
-// deferred to DomReady so we know the run loop is fully spinning.
-func (a *App) Startup(ctx context.Context) {
+// deferred until the frontend runtime reports ready.
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	ctx, cancel := context.WithCancel(ctx)
 	a.ctx = ctx
 	a.cancelCtx = cancel
 
-	// Non-macOS routes notifications through the Wails service, which needs
-	// its D-Bus/WinRT channel opened before the first send.
-	if err := platform.InitNotifications(ctx); err != nil {
-		slog.Warn("init notifications", "err", err)
+	app := application.Get()
+	a.mu.Lock()
+	a.wailsApp = app
+	a.mu.Unlock()
+
+	if app != nil {
+		if w, ok := app.Window.GetByName("main"); ok {
+			a.mu.Lock()
+			a.window = w
+			a.mu.Unlock()
+			w.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+				a.onRuntimeReady()
+			})
+			// On platforms with a tray/menu-bar surface, closing the window
+			// hides it instead of destroying it. Use a hook (not OnWindowEvent)
+			// because the default WindowClosing listener runs in a goroutine
+			// and only synchronous hooks can cancel it. On Windows/Linux
+			// closing quits the app (no tray yet).
+			if platform.Caps.SystemTray {
+				w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+					e.Cancel()
+					w.Hide()
+				})
+			}
+		}
 	}
 
 	if a.stats != nil {
@@ -123,6 +174,7 @@ func (a *App) Startup(ctx context.Context) {
 	}
 	a.sched.Start(ctx)
 	go a.eventPump(ctx)
+	return nil
 }
 
 // runStatsWriter drains the stats queue into the on-disk store. It runs
@@ -167,10 +219,10 @@ func (a *App) runStatsWriter() {
 	}
 }
 
-// DomReady is invoked once the JS side is ready to receive events. By this
+// onRuntimeReady runs once the JS side is ready to receive events. By this
 // point AppKit has finished applicationDidFinishLaunching, so it's safe to
 // install the status item and request notification permission.
-func (a *App) DomReady(ctx context.Context) {
+func (a *App) onRuntimeReady() {
 	a.nativeOnce.Do(func() {
 		// Switch to accessory activation policy *before* the first break
 		// fires. Without this, macOS treats Ruhzeit as a regular app and
@@ -187,11 +239,11 @@ func (a *App) DomReady(ctx context.Context) {
 		a.setupNotifications()
 		a.setupOverlayHandlers()
 	})
-	wailsruntime.EventsEmit(ctx, "scheduler:hydrate", a.snapshotPayload())
+	a.emit("scheduler:hydrate", a.snapshotPayload())
 }
 
-// Shutdown is invoked when the app quits.
-func (a *App) Shutdown(ctx context.Context) {
+// ServiceShutdown is invoked when the app quits.
+func (a *App) ServiceShutdown() error {
 	if a.cancelCtx != nil {
 		a.cancelCtx()
 	}
@@ -210,8 +262,9 @@ func (a *App) Shutdown(ctx context.Context) {
 		a.busy.Close()
 	}
 	platform.CloseOverlays()
-	platform.CloseNotifications(ctx)
+	platform.CloseNotifications(context.Background())
 	a.cfg.Close()
+	return nil
 }
 
 // ---------- Bound methods (JS → Go) ----------
@@ -240,7 +293,7 @@ func (a *App) SaveConfig(c config.Config) (config.Config, error) {
 			platform.SetAccessoryActivationPolicy()
 		}
 	}
-	wailsruntime.EventsEmit(a.ctx, "config:updated", saved)
+	a.emit("config:updated", saved)
 	return saved, nil
 }
 
@@ -384,7 +437,7 @@ func (a *App) CheckForUpdates() update.Info {
 }
 
 // ShowMainWindow brings the main window into the foreground.
-func (a *App) ShowMainWindow() { wailsruntime.WindowShow(a.ctx) }
+func (a *App) ShowMainWindow() { a.showWindow() }
 
 // FocusExisting surfaces the running instance's window in response to a
 // second launch. Unminimising first matters when the window is minimized:
@@ -394,18 +447,24 @@ func (a *App) FocusExisting() {
 	if a.ctx == nil {
 		return
 	}
-	wailsruntime.WindowUnminimise(a.ctx)
-	wailsruntime.WindowShow(a.ctx)
+	if w := a.getWindow(); w != nil {
+		w.UnMinimise()
+		w.Show()
+	}
 }
 
 // QuitApp exits the application.
-func (a *App) QuitApp() { wailsruntime.Quit(a.ctx) }
+func (a *App) QuitApp() {
+	if app := a.getWailsApp(); app != nil {
+		app.Quit()
+	}
+}
 
 // OpenPreferences shows the main window and emits the open-preferences UI
 // event. Used by the macOS top-bar menu.
 func (a *App) OpenPreferences() {
-	wailsruntime.WindowShow(a.ctx)
-	wailsruntime.EventsEmit(a.ctx, "ui:open-preferences")
+	a.showWindow()
+	a.emit("ui:open-preferences")
 }
 
 // ---------- Internal: status bar ----------
@@ -440,14 +499,13 @@ func (a *App) setupStatusBar() {
 	sb.AddItem(tagReset, a.tr("menu.reset"), a.sched.Reset)
 	sb.AddSeparator()
 	sb.AddItem(tagShow, a.tr("menu.show"), func() {
-		wailsruntime.WindowShow(a.ctx)
+		a.showWindow()
 	})
 	sb.AddItem(tagPrefs, a.tr("menu.preferences"), func() {
-		wailsruntime.WindowShow(a.ctx)
-		wailsruntime.EventsEmit(a.ctx, "ui:open-preferences")
+		a.OpenPreferences()
 	})
 	sb.AddSeparator()
-	sb.AddItem(tagQuit, a.tr("menu.quit"), func() { wailsruntime.Quit(a.ctx) })
+	sb.AddItem(tagQuit, a.tr("menu.quit"), func() { a.QuitApp() })
 	a.lastMenuLang = a.language()
 }
 
@@ -703,9 +761,11 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 		// window as the break surface. Showing it is mandatory there —
 		// otherwise the user gets the notification and then simply nothing.
 		if !platform.Caps.NativeOverlays {
-			wailsruntime.WindowShow(a.ctx)
+			a.showWindow()
 			if cfg.Display.Fullscreen {
-				wailsruntime.WindowFullscreen(a.ctx)
+				if w := a.getWindow(); w != nil {
+					w.Fullscreen()
+				}
 			}
 		}
 
@@ -733,7 +793,9 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 		if !platform.Caps.NativeOverlays {
 			// Mirror the fullscreen entered at break start so the
 			// dashboard comes back as a normal window.
-			wailsruntime.WindowUnfullscreen(a.ctx)
+			if w := a.getWindow(); w != nil {
+				w.UnFullscreen()
+			}
 		}
 
 		prev := *previousApp
@@ -755,7 +817,9 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 		// warning window won't hide the dashboard.
 		platform.CloseOverlays()
 		if !platform.Caps.NativeOverlays {
-			wailsruntime.WindowUnfullscreen(a.ctx)
+			if w := a.getWindow(); w != nil {
+				w.UnFullscreen()
+			}
 		}
 		prev := *previousApp
 		*previousApp = ""
@@ -766,7 +830,7 @@ func (a *App) handleSchedulerEvent(ev scheduler.Event, previousApp *string) {
 	}
 
 	// Always emit a typed event for the frontend.
-	wailsruntime.EventsEmit(a.ctx, "scheduler:event", a.frontendEvent(ev))
+	a.emit("scheduler:event", a.frontendEvent(ev))
 	a.updateStatusBar(ev.Snapshot)
 }
 

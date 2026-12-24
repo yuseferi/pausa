@@ -38,9 +38,9 @@ vi.mock('../lib/store', () => {
 })
 
 // The section components are separate units with their own concerns, and
-// SectionGeneral imports the generated Wails bindings from the gitignored
-// wailsjs/ directory. Stub them so this test covers only the dialog chrome and
-// needs no `wails generate module` step.
+// SectionGeneral imports the generated Wails bindings and @wailsio/runtime.
+// Stub it so this test covers only the dialog chrome and needs no binding
+// generation step.
 vi.mock('../components/preferences/SectionSchedule.vue', () => ({ default: { name: 'SectionSchedule', template: '<div />' } }))
 vi.mock('../components/preferences/SectionWorkingHours.vue', () => ({ default: { name: 'SectionWorkingHours', template: '<div />' } }))
 vi.mock('../components/preferences/SectionIdle.vue', () => ({ default: { name: 'SectionIdle', template: '<div />' } }))

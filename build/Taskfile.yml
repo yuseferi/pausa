@@ -1,0 +1,56 @@
+version: '3'
+
+tasks:
+  generate:bindings:
+    summary: Generates the Wails v3 frontend bindings
+    run: once
+    cmds:
+      # The Go //go:embed directive needs frontend/dist to exist before
+      # binding generation can compile the Go side.
+      - cmd: mkdir -p frontend/dist
+        platforms: [linux, darwin]
+      - cmd: powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path frontend/dist | Out-Null"
+        platforms: [windows]
+      - wails3 generate bindings -clean -time-type=string -d frontend/bindings
+
+  install:frontend:
+    summary: Installs frontend dependencies
+    run: once
+    dir: frontend
+    status:
+      - node -e "if (!require('fs').existsSync('node_modules')) process.exit(1)"
+    cmds:
+      - npm ci
+
+  build:frontend:
+    summary: Builds the frontend production bundle
+    run: once
+    deps:
+      - generate:bindings
+      - install:frontend
+    dir: frontend
+    cmds:
+      - npm run build
+
+  generate:icons:
+    summary: Generates platform icon files from build/appicon.png
+    run: once
+    cmds:
+      - cmd: mkdir -p build/darwin build/windows build/linux/icons
+        platforms: [linux, darwin]
+      - cmd: powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path build/darwin,build/windows,build/linux/icons | Out-Null"
+        platforms: [windows]
+      - >-
+        wails3 generate icons -input build/appicon.png
+        -macfilename build/darwin/icons.icns
+        -windowsfilename build/windows/icon.ico
+        -linuxoutputdir build/linux/icons
+        -linuxsizes 16,32,48,64,128,256,512
+
+  dev:frontend:
+    summary: Runs the Vite dev server
+    dir: frontend
+    deps:
+      - install:frontend
+    cmds:
+      - npm run dev -- --port {{.VITE_PORT}} --strictPort

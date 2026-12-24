@@ -1,0 +1,44 @@
+version: '3'
+
+includes:
+  common: ../Taskfile.yml
+
+tasks:
+  build:
+    summary: Builds the macOS binary
+    deps:
+      - task: common:build:frontend
+        vars:
+          DEV:
+            ref: .DEV
+    cmds:
+      - >-
+        go build
+        {{if eq .DEV "true"}}-buildvcs=false -gcflags=all="-l"
+        {{else}}-tags production -trimpath -buildvcs=false
+        -ldflags="-w -s -X ruhzeit/internal/version.Version={{.VERSION}}"{{end}}
+        -o build/bin/ruhzeit
+    env:
+      GOOS: darwin
+
+  package:
+    summary: Packages the macOS .app bundle
+    deps:
+      - task: build
+      - task: common:generate:icons
+    cmds:
+      - ./scripts/package-macos.sh "{{.VERSION}}"
+
+  bundle:
+    summary: Packages the existing macOS binary into a .app bundle
+    deps:
+      - task: common:generate:icons
+    cmds:
+      - ./scripts/package-macos.sh "{{.VERSION}}"
+
+  run:
+    summary: Runs the packaged macOS app
+    deps:
+      - task: bundle
+    cmds:
+      - ./build/bin/ruhzeit.app/Contents/MacOS/ruhzeit

@@ -5,9 +5,15 @@ package platform
 import (
 	"context"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+
 	"ruhzeit/internal/config"
 	"ruhzeit/internal/macos"
 )
+
+// NotificationServices returns no extra Wails services on macOS: the native
+// Objective-C bridge owns notifications.
+func NotificationServices() []application.Service { return nil }
 
 // darwinStatusBar adapts *macos.StatusBar to the platform.StatusBar interface.
 // The bridge uses its own MenuTag/StatusIconState types, so the adapter is the

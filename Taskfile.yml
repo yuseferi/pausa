@@ -1,0 +1,35 @@
+version: '3'
+
+vars:
+  APP_NAME: ruhzeit
+  BIN_DIR: build/bin
+  VERSION: '{{.VERSION | default "dev"}}'
+  GOOS: '{{.GOOS | default OS}}'
+  VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
+
+includes:
+  common: ./build/Taskfile.yml
+  darwin: ./build/darwin/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+  linux: ./build/linux/Taskfile.yml
+
+tasks:
+  build:
+    summary: Builds the application for the target OS
+    cmds:
+      - task: '{{.GOOS}}:build'
+
+  package:
+    summary: Packages the application for the target OS
+    cmds:
+      - task: '{{.GOOS}}:package'
+
+  run:
+    summary: Runs the built application
+    cmds:
+      - task: '{{.GOOS}}:run'
+
+  dev:
+    summary: Runs the application in development mode
+    cmds:
+      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}

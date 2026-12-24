@@ -9,7 +9,7 @@
 //     so an Obj-C exception never propagates into Go (where it becomes an
 //     unrecoverable EXC_BAD_ACCESS).
 //   * UNUserNotificationCenter requires a code-signed bundled app; we
-//     detect unbundled execution (`wails dev`) and fall back to a no-op.
+//     detect unbundled execution (`wails3 dev`) and fall back to a no-op.
 //   * AppKit calls that touch NSApplication require AppKit to be running.
 //     We early-return if NSApp is nil (e.g. very-early startup).
 
@@ -53,7 +53,7 @@ static inline void onMain(dispatch_block_t block) {
 }
 
 // Returns YES iff this process is running from a proper .app bundle (i.e.
-// a code-signed install, not `wails dev`).
+// a code-signed install, not `wails3 dev`).
 static BOOL isBundledApp(void) {
     NSBundle *b = [NSBundle mainBundle];
     if (b == nil) return NO;
@@ -460,7 +460,7 @@ int ruhzeit_workspace_activate_url(const char *bundleIdentifier) {
 // Notifications --------------------------------------------------------------
 //
 // UNUserNotificationCenter requires the process to be inside a code-signed
-// app bundle. In `wails dev` the binary lives in /tmp under an arbitrary
+// app bundle. In `wails3 dev` the binary lives in /tmp under an arbitrary
 // name and the framework throws on access. We detect that case and treat
 // notifications as a silent no-op so dev mode stays usable.
 
@@ -1159,7 +1159,7 @@ void ruhzeit_overlays_close(void) {
 // Login item -----------------------------------------------------------------
 //
 // SMAppService.mainAppService registers the running .app bundle as a login
-// item (macOS 13+). Requires a bundled app; in `wails dev` it's a no-op.
+// item (macOS 13+). Requires a bundled app; in `wails3 dev` it's a no-op.
 
 int ruhzeit_login_item_set_enabled(int enabled) {
     if (!isBundledApp()) return 0;

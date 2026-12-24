@@ -25,8 +25,8 @@ import {
   ShowMainWindow,
   SkipBreak,
   TakeBreakNow,
-} from '../../wailsjs/go/breakapp/App'
-import { EventsOn, EventsOff } from '../../wailsjs/runtime/runtime'
+} from '../../bindings/ruhzeit/internal/breakapp/app.js'
+import { Events } from '@wailsio/runtime'
 
 // Wrap each binding so it logs (rather than throws) on failure. UI code
 // can `await` without try/catch when it doesn't care about the error.
@@ -39,19 +39,19 @@ const safe = (name, fn) => async (...args) => {
   }
 }
 
-// Wails' EventsOff removes *every* listener for an event, so we keep our own
-// registry per event. Each api.on call gets a unique registration token so a
-// disposer removes only its own registration — even when the same handler is
-// registered twice, or after api.off() and a later re-registration.
+// We keep our own registry per event so each api.on call gets a unique
+// registration token and a disposer removes only its own registration — even
+// when the same handler is registered twice, or after api.off() and a later
+// re-registration. One runtime listener is registered per event while needed.
 const listeners = new Map() // event -> Set<registration>
-const subscribed = new Set()
+const subscribed = new Map() // event -> runtime unsubscribe function
 
-function dispatch(event, ...args) {
+function dispatch(event, data) {
   const set = listeners.get(event)
   if (!set) return
   for (const reg of [...set]) {
     try {
-      reg.handler(...args)
+      reg.handler(data)
     } catch (err) {
       console.error(`api.on(${event}) handler failed:`, err)
     }
@@ -99,21 +99,24 @@ export const api = {
     const reg = { handler }
     set.add(reg)
     if (!subscribed.has(event)) {
-      subscribed.add(event)
-      EventsOn(event, (...args) => dispatch(event, ...args))
+      const off = Events.On(event, (ev) => dispatch(event, ev?.data))
+      subscribed.set(event, off)
     }
     return () => {
       const s = listeners.get(event)
       if (!s || !s.delete(reg)) return
       if (s.size === 0) {
         listeners.delete(event)
+        const off = subscribed.get(event)
+        if (off) off()
         subscribed.delete(event)
-        EventsOff(event)
       }
     }
   },
   off(event) {
     listeners.delete(event)
-    if (subscribed.delete(event)) EventsOff(event)
+    const off = subscribed.get(event)
+    if (off) off()
+    subscribed.delete(event)
   },
 }

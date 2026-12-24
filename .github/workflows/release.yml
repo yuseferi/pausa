@@ -80,7 +80,10 @@ jobs:
         run: npm ci
 
       - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.12.0
+        shell: bash
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Detect signing configuration
         id: signing
@@ -116,9 +119,17 @@ jobs:
 
       - name: Build app bundle
         run: |
+          set -euo pipefail
           export PATH="$(go env GOPATH)/bin:$PATH"
-          wails build -platform "${{ matrix.platform }}" \
-            -ldflags "-X ruhzeit/internal/version.Version=${{ steps.version.outputs.version }}"
+          mkdir -p frontend/dist build/bin
+          touch frontend/dist/.gitkeep
+          wails3 generate bindings -clean -time-type=string -d frontend/bindings
+          (cd frontend && npm run build)
+          GOOS=darwin GOARCH=${{ matrix.arch }} CGO_ENABLED=1 go build \
+            -tags production -trimpath -buildvcs=false \
+            -ldflags="-w -s -X ruhzeit/internal/version.Version=${{ steps.version.outputs.version }}" \
+            -o build/bin/ruhzeit .
+          scripts/package-macos.sh "${{ steps.version.outputs.version }}"
 
       - name: Sign, notarize & package
         if: steps.signing.outputs.enabled == 'true'
@@ -163,11 +174,11 @@ jobs:
             # 26.04's amd64v3 package set also made the apt install take 25+
             # minutes on the Azure mirror. Keep in step with ci.yml.
             os: ubuntu-24.04
-            tags: webkit2_41
+            cgo: "1"
             asset_suffix: linux-amd64
           - name: windows
             os: windows-latest
-            tags: ""
+            cgo: "0"
             asset_suffix: windows-amd64
 
     # Windows defaults to PowerShell, but every step here is bash (the macOS
@@ -211,7 +222,7 @@ jobs:
         if: matrix.name == 'linux'
         run: |
           set -euo pipefail
-          if pkg-config --exists webkit2gtk-4.1 && pkg-config --exists gtk+-3.0; then
+          if pkg-config --exists webkitgtk-6.0 && pkg-config --exists gtk4; then
             echo "GTK/WebKit dev headers already present; skipping apt."
             exit 0
           fi
@@ -220,19 +231,47 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           sudo -E apt-get update -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120
           sudo -E apt-get install -y --no-install-recommends \
-            pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+            pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
 
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
 
       - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
+        shell: bash
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Generate bindings and build frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p frontend/dist
+          touch frontend/dist/.gitkeep
+          wails3 generate bindings -clean -time-type=string -d frontend/bindings
+          (cd frontend && npm run build)
 
       - name: Build
+        shell: bash
         run: |
-          wails build -tags "${{ matrix.tags }}" \
-            -ldflags "-X ruhzeit/internal/version.Version=${{ steps.version.outputs.version }}"
+          set -euo pipefail
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          mkdir -p build/bin
+          EXT=""
+          GUI_FLAG=""
+          if [ "${{ matrix.name }}" = "windows" ]; then
+            EXT=".exe"
+            GUI_FLAG=" -H windowsgui"
+            wails3 generate icons -input build/appicon.png -windowsfilename build/windows/icon.ico
+            wails3 generate syso -arch amd64 -icon build/windows/icon.ico \
+              -manifest build/windows/wails.exe.manifest -info build/windows/info.json \
+              -out wails_windows_amd64.syso
+          fi
+          CGO_ENABLED=${{ matrix.cgo }} go build -tags production -trimpath -buildvcs=false \
+            -ldflags="-w -s${GUI_FLAG} -X ruhzeit/internal/version.Version=${{ steps.version.outputs.version }}" \
+            -o "build/bin/ruhzeit${EXT}" .
+          rm -f wails_windows_*.syso
 
       # A .tar.gz keeps the executable bit on Linux; Windows gets a .zip.
       # Both ship a .sha256 next to them, matching the macOS assets.

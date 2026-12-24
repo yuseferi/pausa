@@ -1,4 +1,4 @@
-.PHONY: dev build frontend icons test check seed-dist clean release install-local
+.PHONY: dev build package frontend bindings icons test check seed-dist clean release install-local
 
 VERSION ?=
 
@@ -8,12 +8,19 @@ VERSION ?=
 GO_PKGS := ./internal/... .
 
 dev:
-	wails dev
+	wails3 dev -config build/config.yml
 
 build:
-	wails build
+	wails3 package
 
-frontend:
+package:
+	wails3 package
+
+bindings:
+	@mkdir -p frontend/dist
+	wails3 generate bindings -clean -time-type=string -d frontend/bindings
+
+frontend: bindings
 	cd frontend && npm run build
 
 # Regenerate the app icon (.icns/.iconset/build/appicon.png) from
@@ -32,7 +39,7 @@ test: seed-dist
 	go build $(GO_PKGS)
 
 check: test
-	GOOS=linux CGO_ENABLED=0 go build $(GO_PKGS)
+	GOOS=linux CGO_ENABLED=0 go build -tags purego $(GO_PKGS)
 	GOOS=windows CGO_ENABLED=0 go build $(GO_PKGS)
 	cd frontend && npm run lint
 	cd frontend && npm run test
@@ -49,7 +56,7 @@ release:
 	fi
 	./scripts/release.sh $(VERSION)
 
-install-local: build
+install-local: package
 	rm -rf /Applications/ruhzeit.app
 	cp -R build/bin/ruhzeit.app /Applications/ruhzeit.app
 	@echo "Installed /Applications/ruhzeit.app"

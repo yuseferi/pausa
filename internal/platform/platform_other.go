@@ -4,14 +4,24 @@ package platform
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"time"
 
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
 	"ruhzeit/internal/config"
 )
+
+var desktopNotifications = notifications.New()
+
+// NotificationServices returns the Wails services needed for notifications
+// on non-macOS platforms.
+func NotificationServices() []application.Service {
+	return []application.Service{application.NewService(desktopNotifications)}
+}
 
 // This file provides the baseline implementation for platforms without a
 // native bridge. On Windows and Linux the app still runs — the Wails window is
@@ -35,25 +45,21 @@ func (nopStatusBar) Teardown()                       {}
 // SetupStatusBar returns a no-op status bar.
 func SetupStatusBar(string) StatusBar { return nopStatusBar{} }
 
-// InitNotifications opens the platform notification channel. On non-macOS this
-// is the Wails notification service, which must be initialized before the
-// first send (on Linux it holds the D-Bus connection).
-func InitNotifications(ctx context.Context) error {
-	return wailsruntime.InitializeNotifications(ctx)
-}
+// InitNotifications is a no-op: the notifications service is started by the
+// Wails application lifecycle.
+func InitNotifications(ctx context.Context) error { return nil }
 
-// CloseNotifications releases the notification channel.
-func CloseNotifications(ctx context.Context) {
-	wailsruntime.CleanupNotifications(ctx)
-}
+// CloseNotifications is a no-op: the notifications service shuts down with
+// the Wails application.
+func CloseNotifications(ctx context.Context) {}
 
-// Notify posts a desktop notification. Action buttons and notification
-// actions are macOS-only, so withActions and withSound are ignored here.
+// Notify posts a desktop notification through the Wails notifications service.
 func Notify(ctx context.Context, title, body string, withActions, withSound bool) {
-	if err := wailsruntime.SendNotification(ctx, wailsruntime.NotificationOptions{
-		ID:    "ruhzeit-break-warning",
+	if err := desktopNotifications.SendNotification(notifications.NotificationOptions{
+		ID:    fmt.Sprintf("ruhzeit-break-%d", time.Now().UnixNano()),
 		Title: title,
 		Body:  body,
+		Sound: &notifications.NotificationSound{Silent: !withSound},
 	}); err != nil {
 		slog.Warn("desktop notification failed", "err", err)
 	}

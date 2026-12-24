@@ -336,7 +336,7 @@ Have an idea or a bug to report? [Open an issue](https://github.com/yuseferi/ruh
 ### Start Development Mode
 
 ```bash
-wails dev
+wails3 dev -config build/config.yml
 ```
 
 ### Debug Logging
@@ -344,7 +344,7 @@ wails dev
 Ruhzeit supports runtime log levels via the `RUHZEIT_LOG_LEVEL` environment variable:
 
 ```bash
-RUHZEIT_LOG_LEVEL=debug wails dev
+RUHZEIT_LOG_LEVEL=debug wails3 dev -config build/config.yml
 ```
 
 Available levels: `debug`, `info`, `warn`, `error`
@@ -357,32 +357,32 @@ Logs are also written to:
 
 ### Clean Restart
 
-Because `wails dev` may keep a stale Go/cgo process alive while front-end assets hot-reload, a clean restart is sometimes helpful when working on native macOS code:
+Because `wails3 dev` may keep a stale Go/cgo process alive while front-end assets hot-reload, a clean restart is sometimes helpful when working on native macOS code:
 
 ```bash
 pkill -9 ruhzeit
 go clean -cache
-wails dev
+wails3 dev -config build/config.yml
 ```
 
 ### Build from Source
 
 **Prerequisites:**
 
-- Go 1.25+
+- Go 1.26+
 - Node.js 18+
-- [Wails v2 CLI](https://wails.io/)
+- [Wails v3 CLI](https://v3.wails.io/)
 - Xcode Command Line Tools
 
 ```bash
 git clone https://github.com/yuseferi/ruhzeit.git
 cd ruhzeit
 
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
-wails build
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
+wails3 package
 ```
 
-The built app will be at `build/bin/ruhzeit.app`.
+The packaged app will be at `build/bin/ruhzeit.app`. (`make build` runs the same packaging step; `wails3 build` alone produces the raw binary at `build/bin/ruhzeit`.)
 
 **Run it:**
 
@@ -451,11 +451,11 @@ npm run build
 **Cross-platform compile check:**
 
 ```bash
-GOOS=linux CGO_ENABLED=0 go build ./internal/... .
+GOOS=linux CGO_ENABLED=0 go build -tags purego ./internal/... .
 GOOS=windows CGO_ENABLED=0 go build ./internal/... .
 ```
 
-That only proves the pure-Go core type-checks. CI also runs a real `wails build` on `ubuntu-latest` and `windows-latest` (job `Package`), which is what catches GTK/WebKit and Windows toolchain problems.
+That only proves the pure-Go core type-checks. CI also runs a real `wails3 build` on `ubuntu-24.04` and `windows-latest` (job `Package`), which is what catches GTK/WebKit and Windows toolchain problems.
 
 ### Releases
 

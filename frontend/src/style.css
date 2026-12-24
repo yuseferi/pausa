@@ -52,12 +52,14 @@ body {
 .titlebar-drag {
   -webkit-app-region: drag;
   app-region: drag;
+  --wails-draggable: drag;
   height: 28px;
   flex-shrink: 0;
 }
 button, input, select, .no-drag {
   -webkit-app-region: no-drag;
   app-region: no-drag;
+  --wails-draggable: no-drag;
 }
 
 /* Buttons --------------------------------------------------------------- */
