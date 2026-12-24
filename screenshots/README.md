@@ -11,6 +11,7 @@ by filename, so replacing a file here updates both.
 | `preferences-experience.png` | Preferences → **Experience** |
 | `preferences-general.png` | Preferences → **General** |
 | `break-overlay.png` | Fullscreen break overlay |
+| `banner.png` | 1600×560 README / docs hero banner |
 | `og-image.png` | 1200×630 social preview (`og:image`) |
 
 ## How these were captured

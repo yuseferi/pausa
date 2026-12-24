@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="build/appicon.png" alt="Ruhzeit app icon" width="128" height="128">
+  <img src="screenshots/banner.png" alt="Ruhzeit — break reminders that know when you're busy" width="100%">
 </p>
 
 <h1 align="center">Ruhzeit</h1>
